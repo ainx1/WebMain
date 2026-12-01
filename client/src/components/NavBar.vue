@@ -1,7 +1,4 @@
 <script setup>
-import axios from 'axios';
-import { onBeforeMount, ref } from 'vue';
-import Cookies from 'js-cookie';
 import useProfileStore from '@/stores/profileStore';
 import { storeToRefs } from 'pinia';
 
