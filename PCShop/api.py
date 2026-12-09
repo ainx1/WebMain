@@ -26,6 +26,9 @@ from PCShop.serializers import (
     OrderSerializer,
     OrderItemSerializer,
     PcBuildSerializer,
+    ComponentCreateSerializer,
+    OrderItemCreateSerializer,
+    PcBuildCreateSerializer
 )
 
 
@@ -64,6 +67,11 @@ class ComponentViewSet(
     queryset = Component.objects.all()
     serializer_class = ComponentSerializer
 
+    def get_serializer_class(self):
+        if self.action in ('create', 'update', 'partial_update'):
+            return ComponentCreateSerializer
+        return super().get_serializer_class()
+
 
 class OrderViewSet(
     mixins.CreateModelMixin,
@@ -88,6 +96,11 @@ class OrderItemViewSet(
     queryset = OrderItem.objects.all()
     serializer_class = OrderItemSerializer
 
+    def get_serializer_class(self):
+        if self.action in ('create', 'update', 'partial_update'):
+            return OrderItemCreateSerializer
+        return super().get_serializer_class()
+
 
 class PcBuildViewSet(
     mixins.CreateModelMixin,
@@ -99,6 +112,11 @@ class PcBuildViewSet(
 ):
     queryset = PcBuild.objects.all()
     serializer_class = PcBuildSerializer
+
+    def get_serializer_class(self):
+        if self.action in ('create', 'update', 'partial_update'):
+            return PcBuildCreateSerializer
+        return super().get_serializer_class()
 
 
 class ProfileViewSet(GenericViewSet):

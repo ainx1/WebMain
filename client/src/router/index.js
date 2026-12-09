@@ -1,6 +1,13 @@
 import MainPage from '@/pages/MainPage.vue'
 import LoginPage from '@/pages/LoginPage.vue'
 
+import CategoriesPage from '@/pages/CategoriesPage.vue'
+import ManufacturersPage from '@/pages/ManufacturersPage.vue'
+import ComponentsPage from '@/pages/ComponentsPage.vue'
+import OrdersPage from '@/pages/OrdersPage.vue'
+import OrderItemsPage from '@/pages/OrderItemsPage.vue'
+import PcBuildsPage from '@/pages/PcBuildsPage.vue'
+
 import { createRouter, createWebHistory } from 'vue-router'
 
 const router = createRouter({
@@ -15,7 +22,30 @@ const router = createRouter({
       path: '/login',
       component: LoginPage,
     },
-
+    {
+      path: '/categories',
+      component: CategoriesPage,
+    },
+    {
+      path: '/manufacturers',
+      component: ManufacturersPage,
+    },
+    {
+      path: '/components',
+      component: ComponentsPage,
+    },
+    {
+      path: '/orders',
+      component: OrdersPage,
+    },
+    {
+      path: '/order-items',
+      component: OrderItemsPage,
+    },
+    {
+      path: '/pc-builds',
+      component: PcBuildsPage,
+    }
   ],
 })
 
