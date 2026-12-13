@@ -6,6 +6,8 @@ const components = ref([]);
 const categories = ref([]);
 const manufacturers = ref([]);
 
+const loading = ref(false);
+
 const componentToAdd = ref({
     name: '',
     category: null,
@@ -17,8 +19,10 @@ const componentToAdd = ref({
 const componentToEdit = ref({});
 
 async function fetchComponents() {
+    loading.value = true;
     const r = await axios.get('/api/components/');
     components.value = r.data;
+    loading.value = false;
 }
 
 async function fetchCategories() {
@@ -34,10 +38,10 @@ async function fetchManufacturers() {
 async function onComponentAdd() {
     await axios.post('/api/components/', {
         name: componentToAdd.value.name,
-        category: componentToAdd.value.category || null,
-        manufacturer: componentToAdd.value.manufacturer || null,
-        price: componentToAdd.value.price !== '' && componentToAdd.value.price !== null ? componentToAdd.value.price : null,
-        stock: componentToAdd.value.stock !== '' && componentToAdd.value.stock !== null ? componentToAdd.value.stock : null,
+        category: componentToAdd.value.category,
+        manufacturer: componentToAdd.value.manufacturer,
+        price: componentToAdd.value.price === '' ? null : componentToAdd.value.price,
+        stock: componentToAdd.value.stock === '' ? null : componentToAdd.value.stock,
         description: componentToAdd.value.description,
     });
     componentToAdd.value = {
@@ -67,17 +71,19 @@ function onComponentEditClick(component) {
 async function onUpdateComponent() {
     await axios.put(`/api/components/${componentToEdit.value.id}/`, {
         name: componentToEdit.value.name,
-        category: componentToEdit.value.category || null,
-        manufacturer: componentToEdit.value.manufacturer || null,
-        price: componentToEdit.value.price !== '' && componentToEdit.value.price !== null ? componentToEdit.value.price : null,
-        stock: componentToEdit.value.stock !== '' && componentToEdit.value.stock !== null ? componentToEdit.value.stock : null,
+        category: componentToEdit.value.category,
+        manufacturer: componentToEdit.value.manufacturer,
+        price: componentToEdit.value.price === '' ? null : componentToEdit.value.price,
+        stock: componentToEdit.value.stock === '' ? null : componentToEdit.value.stock,
         description: componentToEdit.value.description,
     });
     await fetchComponents();
 }
 
-onBeforeMount(async () => {
-    await Promise.all([fetchComponents(), fetchCategories(), fetchManufacturers()]);
+onBeforeMount(() => {
+    fetchComponents();
+    fetchCategories();
+    fetchManufacturers();
 });
 </script>
 
@@ -141,7 +147,8 @@ onBeforeMount(async () => {
             </div>
         </div>
     </form>
-
+    
+    <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in components" :key="item.id" class="item-row">
         <div>
             <b>{{ item.name }}</b>

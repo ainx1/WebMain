@@ -12,16 +12,20 @@ const orderToAdd = ref({
 });
 const orderToEdit = ref({});
 
+const loading = ref(false);
+
 async function fetchOrders() {
+    loading.value = true;
     const r = await axios.get('/api/orders/');
     orders.value = r.data;
+    loading.value = false;
 }
 
 async function onOrderAdd() {
     await axios.post('/api/orders/', {
         customer_name: orderToAdd.value.customer_name,
-        customer_phone: orderToAdd.value.customer_phone || null,
-        status: orderToAdd.value.status || null,
+        customer_phone: orderToAdd.value.customer_phone,
+        status: orderToAdd.value.status,
         date: orderToAdd.value.date || null,
         time: orderToAdd.value.time || null,
     });
@@ -47,8 +51,8 @@ function onOrderEditClick(order) {
 async function onUpdateOrder() {
     await axios.put(`/api/orders/${orderToEdit.value.id}/`, {
         customer_name: orderToEdit.value.customer_name,
-        customer_phone: orderToEdit.value.customer_phone || null,
-        status: orderToEdit.value.status || null,
+        customer_phone: orderToEdit.value.customer_phone,
+        status: orderToEdit.value.status,
         date: orderToEdit.value.date || null,
         time: orderToEdit.value.time || null,
     });
@@ -107,6 +111,7 @@ onBeforeMount(async () => {
         </div>
     </form>
 
+    <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in orders" :key="item.id" class="item-row">
         <div><b>№{{ item.id }} — {{ item.customer_name }}</b></div>
         <div>{{ item.customer_phone || '—' }}</div>

@@ -6,6 +6,8 @@ const orderItems = ref([]);
 const orders = ref([]);
 const components = ref([]);
 
+const loading = ref(false);
+
 const itemToAdd = ref({
     order: null,
     product: null,
@@ -15,8 +17,10 @@ const itemToAdd = ref({
 const itemToEdit = ref({});
 
 async function fetchOrderItems() {
+    loading.value = true;
     const r = await axios.get('/api/order-items/');
     orderItems.value = r.data;
+    loading.value = false;
 }
 
 async function fetchOrders() {
@@ -31,10 +35,10 @@ async function fetchComponents() {
 
 async function onItemAdd() {
     await axios.post('/api/order-items/', {
-        order: itemToAdd.value.order || null,
-        product: itemToAdd.value.product || null,
-        quantity: itemToAdd.value.quantity !== '' && itemToAdd.value.quantity !== null ? itemToAdd.value.quantity : null,
-        price: itemToAdd.value.price !== '' && itemToAdd.value.price !== null ? itemToAdd.value.price : null,
+        order: itemToAdd.value.order,
+        product: itemToAdd.value.product,
+        quantity: itemToAdd.value.quantity === '' ? null : itemToAdd.value.quantity,
+        price: itemToAdd.value.price === '' ? null : itemToAdd.value.price,
     });
     itemToAdd.value = { order: null, product: null, quantity: 1, price: null };
     await fetchOrderItems();
@@ -55,16 +59,18 @@ function onItemEditClick(item) {
 
 async function onUpdateItem() {
     await axios.put(`/api/order-items/${itemToEdit.value.id}/`, {
-        order: itemToEdit.value.order || null,
-        product: itemToEdit.value.product || null,
-        quantity: itemToEdit.value.quantity !== '' && itemToEdit.value.quantity !== null ? itemToEdit.value.quantity : null,
-        price: itemToEdit.value.price !== '' && itemToEdit.value.price !== null ? itemToEdit.value.price : null,
+        order: itemToEdit.value.order,
+        product: itemToEdit.value.product,
+        quantity: itemToEdit.value.quantity === '' ? null : itemToEdit.value.quantity,
+        price: itemToEdit.value.price === '' ? null : itemToEdit.value.price,
     });
     await fetchOrderItems();
 }
 
-onBeforeMount(async () => {
-    await Promise.all([fetchOrderItems(), fetchOrders(), fetchComponents()]);
+onBeforeMount(() => {
+    fetchOrderItems();
+    fetchOrders();
+    fetchComponents();
 });
 </script>
 
@@ -112,7 +118,8 @@ onBeforeMount(async () => {
             </div>
         </div>
     </form>
-
+    
+    <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in orderItems" :key="item.id" class="item-row">
         <div>
             <b>{{ item.order ? `Заказ №${item.order.id} (${item.order.customer_name})` : '—' }}</b>

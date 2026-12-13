@@ -49,26 +49,15 @@ class ComponentCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Component
         fields = ['id', 'name', 'category', 'manufacturer', 'price', 'stock', 'description', 'image']
-        extra_kwargs = {
-            'category': {'required': False, 'allow_null': True},
-            'manufacturer': {'required': False, 'allow_null': True},
-        }
 
 
 class OrderItemCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
         fields = ['id', 'order', 'product', 'quantity', 'price']
-        extra_kwargs = {
-            'order': {'required': False, 'allow_null': True},
-            'product': {'required': False, 'allow_null': True},
-        }
 
 
 class PcBuildCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = PcBuild
         fields = ['id', 'name', 'product', 'image']
-        extra_kwargs = {
-            'product': {'required': False},
-        }

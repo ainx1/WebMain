@@ -18,16 +18,16 @@ const useProfileStore = defineStore('profileStore', () => {
     }
 
     async function login(username, password) {
-            const r = await axios.post('/api/profile/login/' , {
+            await axios.post('/api/profile/login/' , {
             username: username,
             password: password
         })
-        fetchMe();
+        await fetchMe();
     }
 
     async function logout() {
         await axios.post("/api/profile/logout/")
-        fetchMe();
+        await fetchMe();
     }
 
     onBeforeMount(() => {

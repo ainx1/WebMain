@@ -51,10 +51,10 @@ class Manufacturer(models.Model):
 # 3) комплектующее
 class Component(models.Model):
     name = models.TextField("Наименование комплектующего")
-    category = models.ForeignKey("PCShop.Category", on_delete=models.CASCADE, null=True, verbose_name="Категория")
-    manufacturer = models.ForeignKey("PCShop.Manufacturer", on_delete=models.CASCADE, null=True, verbose_name="Производитель")
-    price = models.IntegerField("Цена", null=True)
-    stock = models.SmallIntegerField("Остаток на складе", null=True)
+    category = models.ForeignKey("PCShop.Category", on_delete=models.CASCADE, null=True, blank=True, verbose_name="Категория")
+    manufacturer = models.ForeignKey("PCShop.Manufacturer", on_delete=models.CASCADE, null=True, blank=True, verbose_name="Производитель")
+    price = models.IntegerField("Цена", null=True, blank=True)
+    stock = models.SmallIntegerField("Остаток на складе", null=True, blank=True)
     description = models.TextField("Описание", null=True, blank=True)
     image = models.ImageField("Картинка", null=True, blank=True, upload_to="component_images")
 
@@ -68,11 +68,11 @@ class Component(models.Model):
 # 4) заказ (бизнес-процесс покупки)
 class Order(models.Model):
     customer_name = models.TextField("ФИО покупателя")
-    customer_phone = models.TextField("Номер телефона", null=True)
-    customer = models.ForeignKey("auth.User", on_delete=models.CASCADE, null=True, verbose_name="Покупатель")
-    status = models.TextField("Статус заказа", null=True)
-    date = models.DateField("Дата заказа", null=True)
-    time = models.TimeField("Время заказа", null=True)
+    customer_phone = models.TextField("Номер телефона", null=True, blank=True)
+    customer = models.ForeignKey("auth.User", on_delete=models.CASCADE, null=True, blank=True, verbose_name="Покупатель")
+    status = models.TextField("Статус заказа", null=True, blank=True)
+    date = models.DateField("Дата заказа", null=True, blank=True)
+    time = models.TimeField("Время заказа", null=True, blank=True)
 
     class Meta:
         verbose_name = "Заказ"
@@ -83,10 +83,10 @@ class Order(models.Model):
 
 # 5) товар в заказе (связь между заказом и комплектующим)
 class OrderItem(models.Model):
-    order = models.ForeignKey("PCShop.Order", on_delete=models.CASCADE, null=True, verbose_name="Заказ")
-    product = models.ForeignKey("PCShop.Component", on_delete=models.CASCADE, null=True, verbose_name="Комплектующее")
-    quantity = models.SmallIntegerField("Количество", null=True)
-    price = models.IntegerField("Цена при покупке", null=True)
+    order = models.ForeignKey("PCShop.Order", on_delete=models.CASCADE, null=True, blank=True, verbose_name="Заказ")
+    product = models.ForeignKey("PCShop.Component", on_delete=models.CASCADE, null=True, blank=True, verbose_name="Комплектующее")
+    quantity = models.SmallIntegerField("Количество", null=True, blank=True)
+    price = models.IntegerField("Цена при покупке", null=True, blank=True)
 
     class Meta:
         verbose_name = "Комплектующее в заказе"

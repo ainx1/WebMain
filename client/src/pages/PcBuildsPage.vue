@@ -5,6 +5,8 @@ import axios from 'axios';
 const pcBuilds = ref([]);
 const components = ref([]);
 
+const loading = ref(false);
+
 const buildToAdd = ref({
     name: '',
     product: [],
@@ -16,8 +18,10 @@ const buildToEdit = ref({
 });
 
 async function fetchPcBuilds() {
+    loading.value = true;
     const r = await axios.get('/api/pc-builds/');
     pcBuilds.value = r.data;
+    loading.value = false;
 }
 
 async function fetchComponents() {
@@ -54,8 +58,9 @@ async function onUpdateBuild() {
     await fetchPcBuilds();
 }
 
-onBeforeMount(async () => {
-    await Promise.all([fetchPcBuilds(), fetchComponents()]);
+onBeforeMount(() => {
+    fetchPcBuilds();
+    fetchComponents();
 });
 </script>
 
@@ -91,6 +96,7 @@ onBeforeMount(async () => {
         </div>
     </form>
 
+    <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in pcBuilds" :key="item.id" class="item-row">
         <div><b>{{ item.name }}</b></div>
         <div>

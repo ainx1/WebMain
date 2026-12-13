@@ -6,9 +6,13 @@ const categories = ref([]);
 const categoryToAdd = ref({ name: '' });
 const categoryToEdit = ref({});
 
+const loading = ref(false);
+
 async function fetchCategories() {
+    loading.value = true;
     const r = await axios.get('/api/categories/');
     categories.value = r.data;
+    loading.value = false;
 }
 
 async function onCategoryAdd() {
@@ -63,6 +67,7 @@ onBeforeMount(async () => {
         </div>
     </form>
 
+    <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in categories" :key="item.id" class="item-row">
         <div><b>{{ item.name }}</b></div>
         <button

@@ -6,9 +6,13 @@ const manufacturers = ref([]);
 const manufacturerToAdd = ref({ name: '', country: '' });
 const manufacturerToEdit = ref({});
 
+const loading = ref(false);
+
 async function fetchManufacturers() {
+    loading.value = true;
     const r = await axios.get('/api/manufacturers/');
     manufacturers.value = r.data;
+    loading.value = false;
 }
 
 async function onManufacturerAdd() {
@@ -76,6 +80,7 @@ onBeforeMount(async () => {
         </div>
     </form>
 
+    <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in manufacturers" :key="item.id" class="item-row">
         <div><b>{{ item.name }}</b></div>
         <div class="text-muted">{{ item.country || '—' }}</div>
