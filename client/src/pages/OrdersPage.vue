@@ -9,7 +9,6 @@ const { isSuperuser } = storeToRefs(profileStore);
 
 const orders = ref([]);
 const users = ref([]);
-const selectedCustomer = ref('');
 
 const orderToAdd = ref({
     customer_name: '',
@@ -18,28 +17,51 @@ const orderToAdd = ref({
     date: '',
     time: '',
 });
+
 const orderToEdit = ref({});
 
 const loading = ref(false);
 const stats = ref(null);
 
+const filters = ref({
+    id: '',
+    customer: '',
+    customer_name: '',
+    customer_phone: '',
+    status: '',
+    date: '',
+    time: '',
+});
+
+function getFilterParams() {
+    const params = {};
+    for (const [k, v] of Object.entries(filters.value)) {
+        if (v !== '' && v !== null) params[k] = v;
+    }
+    return params;
+}
+
+function resetFilters() {
+    filters.value = {
+        id: '',
+        customer: '',
+        customer_name: '',
+        customer_phone: '',
+        status: '',
+        date: '',
+        time: '',
+    };
+}
+
 async function fetchOrders() {
     loading.value = true;
-    const params = {};
-    if (selectedCustomer.value) {
-        params.customer = selectedCustomer.value;
-    }
-    const r = await axios.get('/api/orders/', { params });
+    const r = await axios.get('/api/orders/', { params: getFilterParams() });
     orders.value = r.data;
     loading.value = false;
 }
 
 async function fetchStats() {
-    const params = {};
-    if (selectedCustomer.value) {
-        params.customer = selectedCustomer.value;
-    }
-    const r = await axios.get('/api/orders/stats/', { params });
+    const r = await axios.get('/api/orders/stats/', { params: getFilterParams() });
     stats.value = r.data;
 }
 
@@ -86,18 +108,19 @@ async function onUpdateOrder() {
         time: orderToEdit.value.time || null,
     });
     await fetchOrders();
+    await fetchStats();
 }
-
-watch(selectedCustomer, () => {
-    fetchOrders();
-    fetchStats();
-});
 
 watch(isSuperuser, (val) => {
     if (val) {
         fetchUsers();
     }
 });
+
+watch(filters, () => {
+    fetchOrders();
+    fetchStats();
+}, { deep: true });
 
 onBeforeMount(() => {
     fetchOrders();
@@ -110,18 +133,6 @@ onBeforeMount(() => {
 
 <template>
     <h2 class="mb-3">Заказы</h2>
-
-    <div v-if="isSuperuser" class="row g-2 mb-3">
-        <div class="col-md-4">
-            <div class="form-floating">
-                <select class="form-select" v-model="selectedCustomer">
-                    <option value="">Все пользователи</option>
-                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.username }}</option>
-                </select>
-                <label>Фильтр по пользователю</label>
-            </div>
-        </div>
-    </div>
 
     <form @submit.prevent.stop="onOrderAdd" class="mb-4">
         <div class="row g-2 align-items-center">
@@ -166,6 +177,38 @@ onBeforeMount(() => {
             </div>
         </div>
     </form>
+
+    <div class="card card-body bg-light mb-3">
+        <div class="row g-2 align-items-center">
+            <div v-if="isSuperuser" class="col-md-2">
+                <select class="form-select" v-model="filters.customer">
+                    <option value="">Все юзеры</option>
+                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.username }}</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+            <input type="number" class="form-control" min="1" v-model="filters.id" placeholder="№" />
+            </div>
+            <div class="col-md-2">
+                <input type="text" class="form-control" v-model="filters.customer_name" placeholder="ФИО..." />
+            </div>
+            <div class="col-md-2">
+                <input type="text" class="form-control" v-model="filters.customer_phone" placeholder="Телефон..." />
+            </div>
+            <div class="col-md-2">
+                <input type="text" class="form-control" v-model="filters.status" placeholder="Статус..." />
+            </div>
+            <div class="col-md-2">
+                <input type="date" class="form-control" v-model="filters.date" />
+            </div>
+            <div class="col-md-1">
+                <input type="time" class="form-control" v-model="filters.time" title="Время от" />
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-outline-secondary" @click="resetFilters">Сбросить</button>
+            </div>
+        </div>
+    </div>
 
     <div v-if="stats" class="alert alert-light border d-flex flex-wrap gap-4 mb-3">
         <span><b>Всего записей:</b> {{ stats.count }}</span>

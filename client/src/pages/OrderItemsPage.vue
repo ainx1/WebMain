@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onBeforeMount } from 'vue';
+import { ref, watch, onBeforeMount } from 'vue';
 import axios from 'axios';
 
 const orderItems = ref([]);
@@ -17,15 +17,43 @@ const itemToAdd = ref({
 });
 const itemToEdit = ref({});
 
+const filters = ref({
+    order: '',
+    product: '',
+    quantity_min: '',
+    quantity_max: '',
+    price_min: '',
+    price_max: '',
+});
+
+function getFilterParams() {
+    const params = {};
+    for (const [k, v] of Object.entries(filters.value)) {
+        if (v !== '' && v !== null) params[k] = v;
+    }
+    return params;
+}
+
+function resetFilters() {
+    filters.value = {
+        order: '',
+        product: '',
+        quantity_min: '',
+        quantity_max: '',
+        price_min: '',
+        price_max: '',
+    };
+}
+
 async function fetchOrderItems() {
     loading.value = true;
-    const r = await axios.get('/api/order-items/');
+    const r = await axios.get('/api/order-items/', { params: getFilterParams() });
     orderItems.value = r.data;
     loading.value = false;
 }
 
 async function fetchStats() {
-    const r = await axios.get('/api/order-items/stats/');
+    const r = await axios.get('/api/order-items/stats/', { params: getFilterParams() });
     stats.value = r.data;
 }
 
@@ -75,6 +103,11 @@ async function onUpdateItem() {
     await fetchOrderItems();
     await fetchStats();
 }
+
+watch(filters, () => {
+    fetchOrderItems();
+    fetchStats();
+}, { deep: true });
 
 onBeforeMount(() => {
     fetchOrderItems();
@@ -128,6 +161,42 @@ onBeforeMount(() => {
             </div>
         </div>
     </form>
+
+    <div class="card card-body bg-light mb-3">
+        <div class="row g-2 mb-2">
+            <div class="col-md-6">
+                <select class="form-select" v-model="filters.order">
+                    <option value="">Все заказы</option>
+                    <option v-for="o in orders" :key="o.id" :value="o.id">
+                        Заказ №{{ o.id }} — {{ o.customer_name }}
+                    </option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <select class="form-select" v-model="filters.product">
+                    <option value="">Все комплектующие</option>
+                    <option v-for="c in components" :key="c.id" :value="c.id">{{ c.name }}</option>
+                </select>
+            </div>
+        </div>
+        <div class="row g-2 align-items-center">
+            <div class="col-md-2">
+                <input type="number" class="form-control" min="0" v-model="filters.quantity_min" placeholder="Кол-во от" />
+            </div>
+            <div class="col-md-2">
+                <input type="number" class="form-control" min="0" v-model="filters.quantity_max" placeholder="Кол-во до" />
+            </div>
+            <div class="col-md-2">
+                <input type="number" class="form-control" min="0" v-model="filters.price_min" placeholder="Цена от" />
+            </div>
+            <div class="col-md-2">
+                <input type="number" class="form-control" min="0" v-model="filters.price_max" placeholder="Цена до" />
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-outline-secondary" @click="resetFilters">Сбросить</button>
+            </div>
+        </div>
+    </div>
 
     <div v-if="stats" class="alert alert-light border d-flex flex-wrap gap-4 mb-3">
         <span><b>Всего позиций:</b> {{ stats.count }}</span>

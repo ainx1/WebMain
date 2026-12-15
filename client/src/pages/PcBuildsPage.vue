@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onBeforeMount } from 'vue';
+import { ref, watch, onBeforeMount } from 'vue';
 import axios from 'axios';
 
 const pcBuilds = ref([]);
@@ -28,15 +28,29 @@ const buildToEdit = ref({
     product: [],
 });
 
+const filters = ref({ name: '', product: '' });
+
+function getFilterParams() {
+    const params = {};
+    for (const [k, v] of Object.entries(filters.value)) {
+        if (v !== '' && v !== null) params[k] = v;
+    }
+    return params;
+}
+
+function resetFilters() {
+    filters.value = { name: '', product: '' };
+}
+
 async function fetchPcBuilds() {
     loading.value = true;
-    const r = await axios.get('/api/pc-builds/');
+    const r = await axios.get('/api/pc-builds/', { params: getFilterParams() });
     pcBuilds.value = r.data;
     loading.value = false;
 }
 
 async function fetchStats() {
-    const r = await axios.get('/api/pc-builds/stats/');
+    const r = await axios.get('/api/pc-builds/stats/', { params: getFilterParams() });
     stats.value = r.data;
 }
 
@@ -108,6 +122,7 @@ async function onUpdateBuild() {
         },
     });
     await fetchPcBuilds();
+    await fetchStats();
 }
 
 function onImageClick(imageUrl) {
@@ -140,6 +155,11 @@ async function onAlbumPhotoDelete(photo) {
     await fetchPcBuilds();
     albumBuild.value = pcBuilds.value.find((b) => b.id === albumBuild.value.id);
 }
+
+watch(filters, () => {
+    fetchPcBuilds();
+    fetchStats();
+}, { deep: true });
 
 onBeforeMount(() => {
     fetchPcBuilds();
@@ -190,6 +210,21 @@ onBeforeMount(() => {
             </div>
         </div>
     </form>
+
+    <div class="row g-2 mb-3 align-items-center">
+        <div class="col-md-4">
+            <input type="text" class="form-control" v-model="filters.name" placeholder="Фильтр по названию..." />
+        </div>
+        <div class="col-md-4">
+            <select class="form-select" v-model="filters.product">
+                <option value="">Все комплектующие</option>
+                <option v-for="c in components" :key="c.id" :value="c.id">{{ c.name }}</option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-outline-secondary" @click="resetFilters">Сбросить</button>
+        </div>
+    </div>
 
     <div v-if="stats" class="alert alert-light border d-flex flex-wrap gap-4 mb-3">
         <span><b>Всего записей:</b> {{ stats.count }}</span>

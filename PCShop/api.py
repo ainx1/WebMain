@@ -54,7 +54,7 @@ class CategoryViewSet(
 
     @action(detail=False, methods=["GET"], url_path="stats")
     def get_stats(self, request, *args, **kwargs):
-        stats = Category.objects.aggregate(
+        stats = self.get_queryset().aggregate(
             count=Count("*"),
             avg=Avg("id"),
             max=Max("id"),
@@ -62,6 +62,13 @@ class CategoryViewSet(
         )
         serializer = self.StatsSerializer(instance=stats)
         return Response(serializer.data)
+    
+    def get_queryset(self):
+        qs = super().get_queryset()
+        name = self.request.query_params.get('name')
+        if name:
+            qs = qs.filter(name__icontains=name)
+        return qs
 
 
 class ManufacturerViewSet(
@@ -82,14 +89,24 @@ class ManufacturerViewSet(
 
     @action(detail=False, methods=["GET"], url_path="stats")
     def get_stats(self, request, *args, **kwargs):
-        stats = Manufacturer.objects.aggregate(
+        stats = self.get_queryset().aggregate(
             count=Count("*"),
             avg=Avg("id"),
             max=Max("id"),
             min=Min("id"),
         )
+
         serializer = self.StatsSerializer(instance=stats)
         return Response(serializer.data)
+    def get_queryset(self):
+        qs = super().get_queryset()
+        name = self.request.query_params.get('name')
+        country = self.request.query_params.get('country')
+        if name:
+            qs = qs.filter(name__icontains=name)
+        if country:
+            qs = qs.filter(country__icontains=country)
+        return qs
 
 class ComponentViewSet(
     mixins.CreateModelMixin,
@@ -116,7 +133,7 @@ class ComponentViewSet(
 
     @action(detail=False, methods=["GET"], url_path="stats")
     def get_stats(self, request, *args, **kwargs):
-        stats = Component.objects.aggregate(
+        stats = self.get_queryset().aggregate(
             count=Count("*"),
             avg_price=Avg("price"),
             max_price=Max("price"),
@@ -125,6 +142,35 @@ class ComponentViewSet(
         )
         serializer = self.StatsSerializer(instance=stats)
         return Response(serializer.data)
+    
+    def get_queryset(self):
+        qs = super().get_queryset()
+        name = self.request.query_params.get('name')
+        description = self.request.query_params.get('description')
+        category = self.request.query_params.get('category')
+        manufacturer = self.request.query_params.get('manufacturer')
+        price_min = self.request.query_params.get('price_min')
+        price_max = self.request.query_params.get('price_max')
+        stock_min = self.request.query_params.get('stock_min')
+        stock_max = self.request.query_params.get('stock_max')
+
+        if name:
+            qs = qs.filter(name__icontains=name)
+        if description:
+            qs = qs.filter(description__icontains=description)
+        if category:
+            qs = qs.filter(category_id=category)
+        if manufacturer:
+            qs = qs.filter(manufacturer_id=manufacturer)
+        if price_min:
+            qs = qs.filter(price__gte=price_min)
+        if price_max:
+            qs = qs.filter(price__lte=price_max)
+        if stock_min:
+            qs = qs.filter(stock__gte=stock_min)
+        if stock_max:
+            qs = qs.filter(stock__lte=stock_max)
+        return qs
 
 class OrderViewSet(
     mixins.CreateModelMixin,
@@ -147,10 +193,31 @@ class OrderViewSet(
             customer_id = self.request.query_params.get('customer')
             if customer_id:
                 qs = qs.filter(customer_id=customer_id)
-            return qs
+        else:
+            qs = qs.filter(customer=self.request.user)
+        
+        order_id = self.request.query_params.get('id')
+        customer_name = self.request.query_params.get('customer_name')
+        customer_phone = self.request.query_params.get('customer_phone')
+        status = self.request.query_params.get('status')
+        date = self.request.query_params.get('date')
+        time = self.request.query_params.get('time')
+        
 
-        return qs.filter(customer=self.request.user)
+        if order_id:
+            qs = qs.filter(id=order_id)
+        if customer_name:
+            qs = qs.filter(customer_name__icontains=customer_name)
+        if customer_phone:
+            qs = qs.filter(customer_phone__icontains=customer_phone)
+        if status:
+            qs = qs.filter(status__icontains=status)
+        if date:
+            qs = qs.filter(date=date)
+        if time:
+            qs = qs.filter(time__gte=time)
 
+        return qs
     class StatsSerializer(serializers.Serializer):
         count = serializers.IntegerField()
         avg = serializers.FloatField(allow_null=True)
@@ -193,7 +260,7 @@ class OrderItemViewSet(
 
     @action(detail=False, methods=["GET"], url_path="stats")
     def get_stats(self, request, *args, **kwargs):
-        stats = OrderItem.objects.aggregate(
+        stats = self.get_queryset().aggregate(
             count=Count("*"),
             avg_quantity=Avg("quantity"),
             max_quantity=Max("quantity"),
@@ -203,7 +270,30 @@ class OrderItemViewSet(
         )
         serializer = self.StatsSerializer(instance=stats)
         return Response(serializer.data)
+    
+    def get_queryset(self):
+        qs = super().get_queryset()
+        order = self.request.query_params.get('order')
+        product = self.request.query_params.get('product')
+        quantity_min = self.request.query_params.get('quantity_min')
+        quantity_max = self.request.query_params.get('quantity_max')
+        price_min = self.request.query_params.get('price_min')
+        price_max = self.request.query_params.get('price_max')
 
+        if order:
+            qs = qs.filter(order_id=order)
+        if product:
+            qs = qs.filter(product_id=product)
+        if quantity_min:
+            qs = qs.filter(quantity__gte=quantity_min)
+        if quantity_max:
+            qs = qs.filter(quantity__lte=quantity_max)
+        if price_min:
+            qs = qs.filter(price__gte=price_min)
+        if price_max:
+            qs = qs.filter(price__lte=price_max)
+        return qs
+    
 class PcBuildViewSet(
     mixins.CreateModelMixin,
     mixins.UpdateModelMixin,
@@ -227,7 +317,7 @@ class PcBuildViewSet(
 
     @action(detail=False, methods=["GET"], url_path="stats")
     def get_stats(self, request, *args, **kwargs):
-        stats = PcBuild.objects.aggregate(
+        stats = self.get_queryset().aggregate(
             count=Count("*"),
             avg=Avg("id"),
             max=Max("id"),
@@ -235,6 +325,17 @@ class PcBuildViewSet(
         )
         serializer = self.StatsSerializer(instance=stats)
         return Response(serializer.data)
+    
+    def get_queryset(self):
+        qs = super().get_queryset()
+        name = self.request.query_params.get('name')
+        product = self.request.query_params.get('product')
+
+        if name:
+            qs = qs.filter(name__icontains=name)
+        if product:
+            qs = qs.filter(product=product)
+        return qs
 
 class ProfileViewSet(GenericViewSet):
     queryset = User.objects.all()

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onBeforeMount } from 'vue';
+import { ref, watch, onBeforeMount } from 'vue';
 import axios from 'axios';
 
 const components = ref([]);
@@ -16,9 +16,36 @@ const selectedImageUrl = ref();
 const loading = ref(false);
 const stats = ref(null);
 
-async function fetchStats() {
-    const r = await axios.get('/api/components/stats/');
-    stats.value = r.data;
+const filters = ref({
+    name: '',
+    description: '',
+    category: '',
+    manufacturer: '',
+    price_min: '',
+    price_max: '',
+    stock_min: '',
+    stock_max: '',
+});
+
+function getFilterParams() {
+    const params = {};
+    for (const [k, v] of Object.entries(filters.value)) {
+        if (v !== '' && v !== null) params[k] = v;
+    }
+    return params;
+}
+
+function resetFilters() {
+    filters.value = {
+        name: '',
+        description: '',
+        category: '',
+        manufacturer: '',
+        price_min: '',
+        price_max: '',
+        stock_min: '',
+        stock_max: '',
+    };
 }
 
 const componentToAdd = ref({
@@ -33,9 +60,14 @@ const componentToEdit = ref({});
 
 async function fetchComponents() {
     loading.value = true;
-    const r = await axios.get('/api/components/');
+    const r = await axios.get('/api/components/', { params: getFilterParams() });
     components.value = r.data;
     loading.value = false;
+}
+
+async function fetchStats() {
+    const r = await axios.get('/api/components/stats/', { params: getFilterParams() });
+    stats.value = r.data;
 }
 
 async function fetchCategories() {
@@ -130,6 +162,11 @@ function onImageClick(imageUrl) {
     selectedImageUrl.value = imageUrl;
 }
 
+watch(filters, () => {
+    fetchComponents();
+    fetchStats();
+}, { deep: true });
+
 onBeforeMount(() => {
     fetchComponents();
     fetchCategories();
@@ -210,12 +247,52 @@ onBeforeMount(() => {
         </div>
     </form>
 
+    <div class="card card-body bg-light mb-3">
+        <div class="row g-2 mb-2">
+            <div class="col-md-3">
+                <input type="text" class="form-control" v-model="filters.name" placeholder="Наименование..." />
+            </div>
+            <div class="col-md-3">
+                <input type="text" class="form-control" v-model="filters.description" placeholder="Описание..." />
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" v-model="filters.category">
+                    <option value="">Все категории</option>
+                    <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" v-model="filters.manufacturer">
+                    <option value="">Все производители</option>
+                    <option v-for="m in manufacturers" :key="m.id" :value="m.id">{{ m.name }}</option>
+                </select>
+            </div>
+        </div>
+        <div class="row g-2 align-items-center">
+            <div class="col-md-2">
+                <input type="number" class="form-control" min="0" v-model="filters.price_min" placeholder="Цена от" />
+            </div>
+            <div class="col-md-2">
+                <input type="number" class="form-control" min="0" v-model="filters.price_max" placeholder="Цена до" />
+            </div>
+            <div class="col-md-2">
+                <input type="number" class="form-control" min="0" v-model="filters.stock_min" placeholder="Остаток от" />
+            </div>
+            <div class="col-md-2">
+                <input type="number" class="form-control" min="0" v-model="filters.stock_max" placeholder="Остаток до" />
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-outline-secondary" @click="resetFilters">Сбросить</button>
+            </div>
+        </div>
+    </div>
+
     <div v-if="stats" class="alert alert-light border d-flex flex-wrap gap-4 mb-3">
-    <span><b>Всего:</b> {{ stats.count }}</span>
-    <span v-if="stats.avg_price != null"><b>Средняя цена:</b> {{ Math.round(stats.avg_price) }} ₽</span>
-    <span v-if="stats.min_price != null"><b>Мин. цена:</b> {{ stats.min_price }} ₽</span>
-    <span v-if="stats.max_price != null"><b>Макс. цена:</b> {{ stats.max_price }} ₽</span>
-    <span v-if="stats.avg_stock != null"><b>Средний остаток:</b> {{ stats.avg_stock.toFixed(1) }} шт.</span>
+        <span><b>Всего:</b> {{ stats.count }}</span>
+        <span v-if="stats.avg_price != null"><b>Средняя цена:</b> {{ Math.round(stats.avg_price) }} ₽</span>
+        <span v-if="stats.min_price != null"><b>Мин. цена:</b> {{ stats.min_price }} ₽</span>
+        <span v-if="stats.max_price != null"><b>Макс. цена:</b> {{ stats.max_price }} ₽</span>
+        <span v-if="stats.avg_stock != null"><b>Средний остаток:</b> {{ stats.avg_stock.toFixed(1) }} шт.</span>
     </div>
 
     <div v-if="loading">Загрузка данных...</div>

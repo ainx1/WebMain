@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onBeforeMount } from 'vue';
+import { ref, watch, onBeforeMount } from 'vue';
 import axios from 'axios';
 
 const manufacturers = ref([]);
@@ -9,15 +9,29 @@ const manufacturerToEdit = ref({});
 const loading = ref(false);
 const stats = ref(null);
 
+const filters = ref({ name: '', country: '' });
+
+function getFilterParams() {
+    const params = {};
+    for (const [k, v] of Object.entries(filters.value)) {
+        if (v !== '' && v !== null) params[k] = v;
+    }
+    return params;
+}
+
+function resetFilters() {
+    filters.value = { name: '', country: '' };
+}
+
 async function fetchManufacturers() {
     loading.value = true;
-    const r = await axios.get('/api/manufacturers/');
+    const r = await axios.get('/api/manufacturers/', { params: getFilterParams() });
     manufacturers.value = r.data;
     loading.value = false;
 }
 
 async function fetchStats() {
-    const r = await axios.get('/api/manufacturers/stats/');
+    const r = await axios.get('/api/manufacturers/stats/', { params: getFilterParams() });
     stats.value = r.data;
 }
 
@@ -47,7 +61,13 @@ async function onUpdateManufacturer() {
         country: manufacturerToEdit.value.country,
     });
     await fetchManufacturers();
+    await fetchStats();
 }
+
+watch(filters, () => {
+    fetchManufacturers();
+    fetchStats();
+}, { deep: true });
 
 onBeforeMount(async () => {
     await fetchManufacturers();
@@ -88,6 +108,18 @@ onBeforeMount(async () => {
             </div>
         </div>
     </form>
+
+    <div class="row g-2 mb-3 align-items-center">
+        <div class="col-md-4">
+            <input type="text" class="form-control" v-model="filters.name" placeholder="Фильтр по названию..." />
+        </div>
+        <div class="col-md-4">
+            <input type="text" class="form-control" v-model="filters.country" placeholder="Фильтр по стране..." />
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-outline-secondary" @click="resetFilters">Сбросить</button>
+        </div>
+    </div>
 
     <div v-if="stats" class="alert alert-light border d-flex flex-wrap gap-4 mb-3">
         <span><b>Всего записей:</b> {{ stats.count }}</span>
