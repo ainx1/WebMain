@@ -1,12 +1,11 @@
 from django.contrib import admin
 
-from PCShop.models import Profile, Category, Manufacturer, Component, Order, OrderItem, PcBuild
+from PCShop.models import PcBuildImage, Profile, Category, Manufacturer, Component, Order, OrderItem, PcBuild
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
     def has_add_permission(self, request):
         return False
-
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
@@ -31,3 +30,7 @@ class OrderItemAdmin(admin.ModelAdmin):
 @admin.register(PcBuild)
 class PcBuildAdmin(admin.ModelAdmin):
     list_display = ("id", "name", "image")
+
+@admin.register(PcBuildImage)
+class PcBuildImageAdmin(admin.ModelAdmin):
+    list_display = ("id", "pc_build", "image")

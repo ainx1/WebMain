@@ -107,3 +107,19 @@ class PcBuild(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+class PcBuildImage(models.Model):
+    pc_build = models.ForeignKey(
+        "PCShop.PcBuild",
+        on_delete=models.CASCADE,
+        related_name="images",
+        verbose_name="Сборка ПК",
+    )
+    image = models.ImageField("Фотография", upload_to="pc_build_album")
+
+    class Meta:
+        verbose_name = "Фотография сборки ПК"
+        verbose_name_plural = "Фотографии сборок ПК"
+
+    def __str__(self) -> str:
+        return f"Фото #{self.id} для {self.pc_build}"

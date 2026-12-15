@@ -16,7 +16,8 @@ from PCShop.models import (
     Category, 
     Manufacturer, 
     Order, OrderItem,
-    PcBuild
+    PcBuild,
+    PcBuildImage
 )
 
 from PCShop.serializers import (
@@ -25,6 +26,7 @@ from PCShop.serializers import (
     ManufacturerSerializer,
     OrderSerializer,
     OrderItemSerializer,
+    PcBuildImageSerializer,
     PcBuildSerializer,
     ComponentCreateSerializer,
     OrderItemCreateSerializer,
@@ -84,6 +86,20 @@ class OrderViewSet(
     queryset = Order.objects.all()
     serializer_class = OrderSerializer
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+
+        if not self.request.user.is_authenticated:
+            return qs.none()
+
+        if self.request.user.is_superuser:
+            customer_id = self.request.query_params.get('customer')
+            if customer_id:
+                qs = qs.filter(customer_id=customer_id)
+            return qs
+
+        return qs.filter(customer=self.request.user)
+
 
 class OrderItemViewSet(
     mixins.CreateModelMixin,
@@ -126,18 +142,25 @@ class ProfileViewSet(GenericViewSet):
     def get_me(self, request, *args, **kwargs):
         data = {
             'is_authenticated': self.request.user.is_authenticated,
-
         }
         if self.request.user.is_authenticated:
             data.update({
                 'username': self.request.user.username,
                 'id': self.request.user.id,
+                'is_superuser': self.request.user.is_superuser,
                 'role': self.request.user.profile.role,
                 'phone': self.request.user.profile.phone,
                 'address': self.request.user.profile.address,
             })
 
         return Response(data=data)
+
+    @action(detail=False, url_path='users', methods=['GET'])
+    def get_users(self, request, *args, **kwargs):
+        if not self.request.user.is_superuser:
+            return Response([])
+        users = User.objects.all().values('id', 'username')
+        return Response(list(users))
 
     @action(detail=False, url_path="logout", methods=["POST"])
     def logout(self, *args, **kwargs):
@@ -162,3 +185,13 @@ class ProfileViewSet(GenericViewSet):
         return Response({
             'success': success
         }, status=status_code)
+
+class PcBuildImageViewSet(
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.ListModelMixin,
+    mixins.DestroyModelMixin,
+    GenericViewSet,
+):
+    queryset = PcBuildImage.objects.all()
+    serializer_class = PcBuildImageSerializer

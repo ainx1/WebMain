@@ -8,12 +8,15 @@ const useProfileStore = defineStore('profileStore', () => {
     const isAuthenticated = ref(false);
     const userName = ref(null);
 
+    const isSuperuser = ref(false);
+
     async function fetchMe() {
     const r = await axios.get('/api/profile/me/');
-    axios.defaults.headers.common['X-CSRFToken'] = Cookies.get("csrftoken");
+        axios.defaults.headers.common['X-CSRFToken'] = Cookies.get("csrftoken");
 
-    isAuthenticated.value = r.data.is_authenticated;
-    userName.value = r.data.is_authenticated ? r.data.username : null;
+        isAuthenticated.value = r.data.is_authenticated;
+        isSuperuser.value = r.data.is_authenticated ? r.data.is_superuser : false;
+        userName.value = r.data.is_authenticated ? r.data.username : null;
 
     }
 
@@ -36,6 +39,7 @@ const useProfileStore = defineStore('profileStore', () => {
 
     return {
         isAuthenticated,
+        isSuperuser,
         userName,
 
         fetchMe,

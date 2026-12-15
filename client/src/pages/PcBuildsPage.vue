@@ -14,6 +14,9 @@ const buildEditImageUrl = ref();
 const selectedImageUrl = ref();
 const loading = ref(false);
 
+const albumBuild = ref(null);
+const albumFilesRef = ref();
+
 const buildToAdd = ref({
     name: '',
     product: [],
@@ -103,6 +106,33 @@ function onImageClick(imageUrl) {
     selectedImageUrl.value = imageUrl;
 }
 
+function onAlbumOpen(build) {
+    albumBuild.value = build;
+}
+
+async function onAlbumPhotosAdd() {
+    for (const file of albumFilesRef.value.files) {
+        const formData = new FormData();
+        formData.append('image', file);
+        formData.set('pc_build', albumBuild.value.id);
+
+        await axios.post('/api/pc-build-images/', formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+    }
+    albumFilesRef.value.value = '';
+    await fetchPcBuilds();
+    albumBuild.value = pcBuilds.value.find((b) => b.id === albumBuild.value.id);
+}
+
+async function onAlbumPhotoDelete(photo) {
+    await axios.delete(`/api/pc-build-images/${photo.id}/`);
+    await fetchPcBuilds();
+    albumBuild.value = pcBuilds.value.find((b) => b.id === albumBuild.value.id);
+}
+
 onBeforeMount(() => {
     fetchPcBuilds();
     fetchComponents();
@@ -114,7 +144,7 @@ onBeforeMount(() => {
 
     <form @submit.prevent.stop="onBuildAdd" class="mb-4">
         <div class="row g-2 align-items-start">
-            <div class="col-md-4">
+            <div class="col-md-5">
                 <div class="form-floating">
                     <input
                         type="text"
@@ -127,14 +157,15 @@ onBeforeMount(() => {
                 </div>
             </div>
 
-            <div class="col">
-                <select class="form-select" multiple v-model="buildToAdd.product">
+            <div class="col-12 order-last">
+                <label class="form-label small text-muted mb-1">Комплектующие</label>
+                <select class="form-select" multiple size="4" v-model="buildToAdd.product">
                     <option v-for="c in components" :key="c.id" :value="c.id">
                         {{ c.name }}
                     </option>
                 </select>
             </div>
-            <div class="col-auto">
+            <div class="col">
                 <input
                     class="form-control form-control-lg"
                     type="file"
@@ -150,6 +181,7 @@ onBeforeMount(() => {
             </div>
         </div>
     </form>
+
 
     <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in pcBuilds" :key="item.id" class="item-row">
@@ -170,6 +202,14 @@ onBeforeMount(() => {
                 data-bs-target="#imagePreviewModal"
             />
         </div>
+        <button
+            class="btn btn-info text-white"
+            @click="onAlbumOpen(item)"
+            data-bs-toggle="modal"
+            data-bs-target="#albumModal"
+        >
+            <i class="bi bi-images"></i> {{ item.images.length }}
+        </button>
         <button
             class="btn btn-success"
             @click="onBuildEditClick(item)"
@@ -249,6 +289,42 @@ onBeforeMount(() => {
             </div>
         </div>
     </div>
+
+    <div class="modal fade" id="albumModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content" v-if="albumBuild">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5">Альбом: {{ albumBuild.name }}</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div v-if="albumBuild.images.length" class="d-flex flex-wrap gap-3 mb-3">
+                        <div v-for="photo in albumBuild.images" :key="photo.id" class="position-relative">
+                            <img :src="photo.image" style="height: 150px;" class="rounded" alt="" />
+                            <button
+                                class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1"
+                                @click="onAlbumPhotoDelete(photo)"
+                            >
+                                <i class="bi bi-x"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div v-else class="text-muted mb-3">Фотографий пока нет</div>
+
+                    <form @submit.prevent.stop="onAlbumPhotosAdd" class="d-flex gap-2">
+                        <input
+                            class="form-control"
+                            type="file"
+                            multiple
+                            required
+                            ref="albumFilesRef"
+                        />
+                        <button class="btn btn-primary">Загрузить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
 </template>
 
 <style scoped>
@@ -258,7 +334,7 @@ onBeforeMount(() => {
     border: 1px solid #dee2e6;
     border-radius: 8px;
     display: grid;
-    grid-template-columns: 1fr 2fr auto auto auto;
+    grid-template-columns: 1fr 2fr auto auto auto auto;
     gap: 12px;
     align-items: center;
 }

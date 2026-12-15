@@ -103,13 +103,13 @@ onBeforeMount(() => {
             </div>
             <div class="col-md-2">
                 <div class="form-floating">
-                    <input type="number" class="form-control" v-model="itemToAdd.quantity" placeholder="Кол-во" required />
+                    <input type="number" class="form-control" min="0" v-model="itemToAdd.quantity" placeholder="Кол-во" required />
                     <label>Кол-во</label>
                 </div>
             </div>
             <div class="col-md-2">
                 <div class="form-floating">
-                    <input type="number" class="form-control" v-model="itemToAdd.price" placeholder="Цена" />
+                    <input type="number" class="form-control" min="0" v-model="itemToAdd.price" placeholder="Цена" />
                     <label>Цена</label>
                 </div>
             </div>
@@ -169,13 +169,13 @@ onBeforeMount(() => {
                     <div class="row g-2">
                         <div class="col">
                             <div class="form-floating">
-                                <input type="number" class="form-control" v-model="itemToEdit.quantity" placeholder="Кол-во" />
+                                <input type="number" class="form-control" min="0" v-model="itemToEdit.quantity" placeholder="Кол-во" />
                                 <label>Кол-во</label>
                             </div>
                         </div>
                         <div class="col">
                             <div class="form-floating">
-                                <input type="number" class="form-control" v-model="itemToEdit.price" placeholder="Цена" />
+                                <input type="number" class="form-control" min="0" v-model="itemToEdit.price" placeholder="Цена" />
                                 <label>Цена</label>
                             </div>
                         </div>

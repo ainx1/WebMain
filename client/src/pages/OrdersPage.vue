@@ -1,8 +1,16 @@
 <script setup>
-import { ref, onBeforeMount } from 'vue';
+import { ref, watch, onBeforeMount } from 'vue';
 import axios from 'axios';
+import { storeToRefs } from 'pinia';
+import useProfileStore from '@/stores/profileStore';
+
+const profileStore = useProfileStore();
+const { isSuperuser } = storeToRefs(profileStore);
 
 const orders = ref([]);
+const users = ref([]);
+const selectedCustomer = ref('');
+
 const orderToAdd = ref({
     customer_name: '',
     customer_phone: '',
@@ -16,9 +24,18 @@ const loading = ref(false);
 
 async function fetchOrders() {
     loading.value = true;
-    const r = await axios.get('/api/orders/');
+    const params = {};
+    if (selectedCustomer.value) {
+        params.customer = selectedCustomer.value;
+    }
+    const r = await axios.get('/api/orders/', { params });
     orders.value = r.data;
     loading.value = false;
+}
+
+async function fetchUsers() {
+    const r = await axios.get('/api/profile/users/');
+    users.value = r.data;
 }
 
 async function onOrderAdd() {
@@ -59,13 +76,38 @@ async function onUpdateOrder() {
     await fetchOrders();
 }
 
-onBeforeMount(async () => {
-    await fetchOrders();
+watch(selectedCustomer, () => {
+    fetchOrders();
+});
+
+watch(isSuperuser, (val) => {
+    if (val) {
+        fetchUsers();
+    }
+});
+
+onBeforeMount(() => {
+    fetchOrders();
+    if (isSuperuser.value) {
+        fetchUsers();
+    }
 });
 </script>
 
 <template>
     <h2 class="mb-3">Заказы</h2>
+
+    <div v-if="isSuperuser" class="row g-2 mb-3">
+        <div class="col-md-4">
+            <div class="form-floating">
+                <select class="form-select" v-model="selectedCustomer">
+                    <option value="">Все пользователи</option>
+                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.username }}</option>
+                </select>
+                <label>Фильтр по пользователю</label>
+            </div>
+        </div>
+    </div>
 
     <form @submit.prevent.stop="onOrderAdd" class="mb-4">
         <div class="row g-2 align-items-center">
@@ -113,10 +155,15 @@ onBeforeMount(async () => {
 
     <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in orders" :key="item.id" class="item-row">
-        <div><b>№{{ item.id }} — {{ item.customer_name }}</b></div>
+        <div>
+            <b>№{{ item.id }} — {{ item.customer_name }}</b>
+            <div v-if="isSuperuser" class="small text-muted">
+                Пользователь: {{ item.customer_username || 'не указан' }}
+            </div>
+        </div>
         <div>{{ item.customer_phone || '—' }}</div>
         <div>{{ item.status || '—' }}</div>
-        <div>{{ item.date || '—' }} {{ item.time || '' }}</div>
+        <div>{{ item.date || '—' }} {{ item.time }}</div>
         <button
             class="btn btn-success"
             @click="onOrderEditClick(item)"

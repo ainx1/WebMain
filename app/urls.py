@@ -10,7 +10,8 @@ from PCShop.api import (
     CategoryViewSet,
     ManufacturerViewSet, 
     OrderViewSet, 
-    OrderItemViewSet, 
+    OrderItemViewSet,
+    PcBuildImageViewSet, 
     PcBuildViewSet,
     ProfileViewSet
 )
@@ -23,6 +24,7 @@ router.register('orders', OrderViewSet, basename='order')
 router.register('order-items', OrderItemViewSet, basename='order-item')
 router.register('pc-builds', PcBuildViewSet, basename='pc-build')
 router.register('profile', ProfileViewSet, basename='profile')
+router.register('pc-build-images', PcBuildImageViewSet, basename='pc-build-image')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
