@@ -23,7 +23,7 @@ async function onLogoutButtonClick() {
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse w-100 justify-content-between" id="navbarNav">
-      <ul class="navbar-nav">
+      <ul class="navbar-nav align-items-xl-center text-nowrap">
         <li class="nav-item">
             <router-link class="nav-link" to="/">Главная</router-link>
         </li>
@@ -55,7 +55,7 @@ async function onLogoutButtonClick() {
         </li>
       </ul>
         
-      <div role="search">
+      <div>
         Профиль: {{ userName }}
         <button v-if="isAuthenticated" class="btn btn-outline-success" @click="onLogoutButtonClick">
             Выйти

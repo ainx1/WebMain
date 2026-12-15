@@ -5,6 +5,13 @@ import axios from 'axios';
 const pcBuilds = ref([]);
 const components = ref([]);
 
+const buildPictureRef = ref();
+const buildAddImageUrl = ref();
+
+const buildEditPictureRef = ref();
+const buildEditImageUrl = ref();
+
+const selectedImageUrl = ref();
 const loading = ref(false);
 
 const buildToAdd = ref({
@@ -29,12 +36,33 @@ async function fetchComponents() {
     components.value = r.data;
 }
 
+function buildAddPictureChange() {
+    buildAddImageUrl.value = URL.createObjectURL(buildPictureRef.value.files[0]);
+}
+
+function buildEditPictureChange() {
+    buildEditImageUrl.value = URL.createObjectURL(buildEditPictureRef.value.files[0]);
+}
+
 async function onBuildAdd() {
-    await axios.post('/api/pc-builds/', {
-        name: buildToAdd.value.name,
-        product: buildToAdd.value.product,
+    const formData = new FormData();
+
+    if (buildPictureRef.value.files[0]) {
+        formData.append('image', buildPictureRef.value.files[0]);
+    }
+    formData.set('name', buildToAdd.value.name);
+    for (const id of buildToAdd.value.product) {
+        formData.append('product', id);
+    }
+
+    await axios.post('/api/pc-builds/', formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
     });
     buildToAdd.value = { name: '', product: [] };
+    buildPictureRef.value.value = '';
+    buildAddImageUrl.value = null;
     await fetchPcBuilds();
 }
 
@@ -46,16 +74,33 @@ async function onRemoveClick(build) {
 function onBuildEditClick(build) {
     buildToEdit.value = {
         ...build,
-        product: build.product ? build.product.map((p) => p.id) : [],
+        product: build.product.map((p) => p.id),
     };
+    buildEditImageUrl.value = build.image;
+    buildEditPictureRef.value.value = '';
 }
 
 async function onUpdateBuild() {
-    await axios.put(`/api/pc-builds/${buildToEdit.value.id}/`, {
-        name: buildToEdit.value.name,
-        product: buildToEdit.value.product,
+    const formData = new FormData();
+
+    if (buildEditPictureRef.value.files[0]) {
+        formData.append('image', buildEditPictureRef.value.files[0]);
+    }
+    formData.set('name', buildToEdit.value.name);
+    for (const id of buildToEdit.value.product) {
+        formData.append('product', id);
+    }
+
+    await axios.put(`/api/pc-builds/${buildToEdit.value.id}/`, formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
     });
     await fetchPcBuilds();
+}
+
+function onImageClick(imageUrl) {
+    selectedImageUrl.value = imageUrl;
 }
 
 onBeforeMount(() => {
@@ -81,14 +126,24 @@ onBeforeMount(() => {
                     <label>Название сборки</label>
                 </div>
             </div>
-            
+
             <div class="col">
-                <label class="form-label small text-muted mb-1">Комплектующие (зажми Ctrl для выбора нескольких)</label>
                 <select class="form-select" multiple v-model="buildToAdd.product">
                     <option v-for="c in components" :key="c.id" :value="c.id">
                         {{ c.name }}
                     </option>
                 </select>
+            </div>
+            <div class="col-auto">
+                <input
+                    class="form-control form-control-lg"
+                    type="file"
+                    ref="buildPictureRef"
+                    @change="buildAddPictureChange"
+                />
+            </div>
+            <div class="col-auto" v-if="buildAddImageUrl">
+                <img :src="buildAddImageUrl" style="max-height: 60px;" alt="" />
             </div>
             <div class="col-auto">
                 <button class="btn btn-primary btn-lg">Добавить</button>
@@ -100,10 +155,20 @@ onBeforeMount(() => {
     <div v-for="item in pcBuilds" :key="item.id" class="item-row">
         <div><b>{{ item.name }}</b></div>
         <div>
-            <span v-if="item.product && item.product.length">
+            <span v-if="item.product.length">
                 {{ item.product.map((p) => p.name).join(', ') }}
             </span>
             <span v-else class="text-muted">Комплектующие не выбраны</span>
+        </div>
+        <div v-show="item.image">
+            <img
+                :src="item.image"
+                style="max-height: 60px; cursor: pointer;"
+                alt=""
+                @click="onImageClick(item.image)"
+                data-bs-toggle="modal"
+                data-bs-target="#imagePreviewModal"
+            />
         </div>
         <button
             class="btn btn-success"
@@ -143,6 +208,18 @@ onBeforeMount(() => {
                             </option>
                         </select>
                     </div>
+                    <div>
+                        <label class="form-label small text-muted">Изображение</label>
+                        <input
+                            class="form-control"
+                            type="file"
+                            ref="buildEditPictureRef"
+                            @change="buildEditPictureChange"
+                        />
+                    </div>
+                    <div v-if="buildEditImageUrl" class="text-center">
+                        <img :src="buildEditImageUrl" style="max-height: 120px;" alt="" />
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
@@ -158,6 +235,20 @@ onBeforeMount(() => {
             </div>
         </div>
     </div>
+
+    <div class="modal fade" id="imagePreviewModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5">Просмотр изображения</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img v-if="selectedImageUrl" :src="selectedImageUrl" class="img-fluid" alt="" />
+                </div>
+            </div>
+        </div>
+    </div>
 </template>
 
 <style scoped>
@@ -167,7 +258,7 @@ onBeforeMount(() => {
     border: 1px solid #dee2e6;
     border-radius: 8px;
     display: grid;
-    grid-template-columns: 1fr 2fr auto auto;
+    grid-template-columns: 1fr 2fr auto auto auto;
     gap: 12px;
     align-items: center;
 }

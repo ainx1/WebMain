@@ -6,6 +6,13 @@ const components = ref([]);
 const categories = ref([]);
 const manufacturers = ref([]);
 
+const componentPictureRef = ref();
+const componentAddImageUrl = ref();
+
+const componentEditPictureRef = ref();
+const componentEditImageUrl = ref();
+
+const selectedImageUrl = ref();
 const loading = ref(false);
 
 const componentToAdd = ref({
@@ -35,14 +42,31 @@ async function fetchManufacturers() {
     manufacturers.value = r.data;
 }
 
+function componentAddPictureChange() {
+    componentAddImageUrl.value = URL.createObjectURL(componentPictureRef.value.files[0]);
+}
+
+function componentEditPictureChange() {
+    componentEditImageUrl.value = URL.createObjectURL(componentEditPictureRef.value.files[0]);
+}
+
 async function onComponentAdd() {
-    await axios.post('/api/components/', {
-        name: componentToAdd.value.name,
-        category: componentToAdd.value.category,
-        manufacturer: componentToAdd.value.manufacturer,
-        price: componentToAdd.value.price === '' ? null : componentToAdd.value.price,
-        stock: componentToAdd.value.stock === '' ? null : componentToAdd.value.stock,
-        description: componentToAdd.value.description,
+    const formData = new FormData();
+
+    if (componentPictureRef.value.files[0]) {
+        formData.append('image', componentPictureRef.value.files[0]);
+    }
+    formData.set('name', componentToAdd.value.name);
+    formData.set('category', componentToAdd.value.category ?? '');
+    formData.set('manufacturer', componentToAdd.value.manufacturer ?? '');
+    formData.set('price', componentToAdd.value.price ?? '');
+    formData.set('stock', componentToAdd.value.stock ?? '');
+    formData.set('description', componentToAdd.value.description ?? '');
+
+    await axios.post('/api/components/', formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
     });
     componentToAdd.value = {
         name: '',
@@ -52,6 +76,8 @@ async function onComponentAdd() {
         stock: null,
         description: '',
     };
+    componentPictureRef.value.value = '';
+    componentAddImageUrl.value = null;
     await fetchComponents();
 }
 
@@ -66,18 +92,33 @@ function onComponentEditClick(component) {
         category: component.category?.id ?? null,
         manufacturer: component.manufacturer?.id ?? null,
     };
+    componentEditImageUrl.value = component.image;
+    componentEditPictureRef.value.value = '';
 }
 
 async function onUpdateComponent() {
-    await axios.put(`/api/components/${componentToEdit.value.id}/`, {
-        name: componentToEdit.value.name,
-        category: componentToEdit.value.category,
-        manufacturer: componentToEdit.value.manufacturer,
-        price: componentToEdit.value.price === '' ? null : componentToEdit.value.price,
-        stock: componentToEdit.value.stock === '' ? null : componentToEdit.value.stock,
-        description: componentToEdit.value.description,
+    const formData = new FormData();
+
+    if (componentEditPictureRef.value.files[0]) {
+        formData.append('image', componentEditPictureRef.value.files[0]);
+    }
+    formData.set('name', componentToEdit.value.name);
+    formData.set('category', componentToEdit.value.category ?? '');
+    formData.set('manufacturer', componentToEdit.value.manufacturer ?? '');
+    formData.set('price', componentToEdit.value.price ?? '');
+    formData.set('stock', componentToEdit.value.stock ?? '');
+    formData.set('description', componentToEdit.value.description ?? '');
+
+    await axios.put(`/api/components/${componentToEdit.value.id}/`, formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
     });
     await fetchComponents();
+}
+
+function onImageClick(imageUrl) {
+    selectedImageUrl.value = imageUrl;
 }
 
 onBeforeMount(() => {
@@ -143,11 +184,22 @@ onBeforeMount(() => {
                 </div>
             </div>
             <div class="col-auto">
+                <input
+                    class="form-control form-control-lg"
+                    type="file"
+                    ref="componentPictureRef"
+                    @change="componentAddPictureChange"
+                />
+            </div>
+            <div class="col-auto" v-if="componentAddImageUrl">
+                <img :src="componentAddImageUrl" style="max-height: 60px;" alt="" />
+            </div>
+            <div class="col-auto">
                 <button class="btn btn-primary btn-lg">Добавить</button>
             </div>
         </div>
     </form>
-    
+
     <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in components" :key="item.id" class="item-row">
         <div>
@@ -158,6 +210,16 @@ onBeforeMount(() => {
         <div>{{ item.manufacturer?.name || '—' }}</div>
         <div>{{ item.price != null ? `${item.price} ₽` : '—' }}</div>
         <div>{{ item.stock != null ? `${item.stock} шт.` : '—' }}</div>
+        <div v-show="item.image">
+            <img
+                :src="item.image"
+                style="max-height: 60px; cursor: pointer;"
+                alt=""
+                @click="onImageClick(item.image)"
+                data-bs-toggle="modal"
+                data-bs-target="#imagePreviewModal"
+            />
+        </div>
         <button
             class="btn btn-success"
             @click="onComponentEditClick(item)"
@@ -215,6 +277,18 @@ onBeforeMount(() => {
                         <input type="text" class="form-control" v-model="componentToEdit.description" placeholder="Описание" />
                         <label>Описание</label>
                     </div>
+                    <div>
+                        <label class="form-label small text-muted">Изображение</label>
+                        <input
+                            class="form-control"
+                            type="file"
+                            ref="componentEditPictureRef"
+                            @change="componentEditPictureChange"
+                        />
+                    </div>
+                    <div v-if="componentEditImageUrl" class="text-center">
+                        <img :src="componentEditImageUrl" style="max-height: 120px;" alt="" />
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
@@ -230,6 +304,20 @@ onBeforeMount(() => {
             </div>
         </div>
     </div>
+
+    <div class="modal fade" id="imagePreviewModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5">Просмотр изображения</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img v-if="selectedImageUrl" :src="selectedImageUrl" class="img-fluid" alt="" />
+                </div>
+            </div>
+        </div>
+    </div>
 </template>
 
 <style scoped>
@@ -239,7 +327,7 @@ onBeforeMount(() => {
     border: 1px solid #dee2e6;
     border-radius: 8px;
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr auto auto auto auto;
+    grid-template-columns: 2fr 1fr 1fr auto auto auto auto auto;
     gap: 12px;
     align-items: center;
 }

@@ -6,6 +6,13 @@ const categories = ref([]);
 const categoryToAdd = ref({ name: '' });
 const categoryToEdit = ref({});
 
+const categoryPictureRef = ref();
+const categoryAddImageUrl = ref();
+
+const categoryEditPictureRef = ref();
+const categoryEditImageUrl = ref();
+
+const selectedImageUrl = ref();
 const loading = ref(false);
 
 async function fetchCategories() {
@@ -15,11 +22,30 @@ async function fetchCategories() {
     loading.value = false;
 }
 
+function categoryAddPictureChange() {
+    categoryAddImageUrl.value = URL.createObjectURL(categoryPictureRef.value.files[0]);
+}
+
+function categoryEditPictureChange() {
+    categoryEditImageUrl.value = URL.createObjectURL(categoryEditPictureRef.value.files[0]);
+}
+
 async function onCategoryAdd() {
-    await axios.post('/api/categories/', {
-        name: categoryToAdd.value.name,
+    const formData = new FormData();
+
+    if (categoryPictureRef.value.files[0]) {
+        formData.append('image', categoryPictureRef.value.files[0]);
+    }
+    formData.set('name', categoryToAdd.value.name);
+
+    await axios.post('/api/categories/', formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
     });
     categoryToAdd.value = { name: '' };
+    categoryPictureRef.value.value = '';
+    categoryAddImageUrl.value = null;
     await fetchCategories();
 }
 
@@ -30,13 +56,28 @@ async function onRemoveClick(category) {
 
 function onCategoryEditClick(category) {
     categoryToEdit.value = { ...category };
+    categoryEditImageUrl.value = category.image;
+    categoryEditPictureRef.value.value = '';
 }
 
 async function onUpdateCategory() {
-    await axios.put(`/api/categories/${categoryToEdit.value.id}/`, {
-        name: categoryToEdit.value.name,
+    const formData = new FormData();
+
+    if (categoryEditPictureRef.value.files[0]) {
+        formData.append('image', categoryEditPictureRef.value.files[0]);
+    }
+    formData.set('name', categoryToEdit.value.name);
+
+    await axios.put(`/api/categories/${categoryToEdit.value.id}/`, formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
     });
     await fetchCategories();
+}
+
+function onImageClick(imageUrl) {
+    selectedImageUrl.value = imageUrl;
 }
 
 onBeforeMount(async () => {
@@ -62,6 +103,17 @@ onBeforeMount(async () => {
                 </div>
             </div>
             <div class="col-auto">
+                <input
+                    class="form-control form-control-lg"
+                    type="file"
+                    ref="categoryPictureRef"
+                    @change="categoryAddPictureChange"
+                />
+            </div>
+            <div class="col-auto" v-if="categoryAddImageUrl">
+                <img :src="categoryAddImageUrl" style="max-height: 60px;" alt="" />
+            </div>
+            <div class="col-auto">
                 <button class="btn btn-primary btn-lg">Добавить</button>
             </div>
         </div>
@@ -70,6 +122,16 @@ onBeforeMount(async () => {
     <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in categories" :key="item.id" class="item-row">
         <div><b>{{ item.name }}</b></div>
+        <div v-show="item.image">
+            <img
+                :src="item.image"
+                style="max-height: 60px; cursor: pointer;"
+                alt=""
+                @click="onImageClick(item.image)"
+                data-bs-toggle="modal"
+                data-bs-target="#imagePreviewModal"
+            />
+        </div>
         <button
             class="btn btn-success"
             @click="onCategoryEditClick(item)"
@@ -90,7 +152,7 @@ onBeforeMount(async () => {
                     <h1 class="modal-title fs-5">Редактировать категорию</h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body d-flex flex-column gap-3">
                     <div class="form-floating">
                         <input
                             type="text"
@@ -99,6 +161,18 @@ onBeforeMount(async () => {
                             placeholder="Название категории"
                         />
                         <label>Название категории</label>
+                    </div>
+                    <div>
+                        <label class="form-label small text-muted">Изображение</label>
+                        <input
+                            class="form-control"
+                            type="file"
+                            ref="categoryEditPictureRef"
+                            @change="categoryEditPictureChange"
+                        />
+                    </div>
+                    <div v-if="categoryEditImageUrl" class="text-center">
+                        <img :src="categoryEditImageUrl" style="max-height: 120px;" alt="" />
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -115,6 +189,20 @@ onBeforeMount(async () => {
             </div>
         </div>
     </div>
+
+    <div class="modal fade" id="imagePreviewModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5">Просмотр изображения</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img v-if="selectedImageUrl" :src="selectedImageUrl" class="img-fluid" alt="" />
+                </div>
+            </div>
+        </div>
+    </div>
 </template>
 
 <style scoped>
@@ -124,7 +212,7 @@ onBeforeMount(async () => {
     border: 1px solid #dee2e6;
     border-radius: 8px;
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: 1fr auto auto auto;
     gap: 12px;
     align-items: center;
 }
