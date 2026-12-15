@@ -1,3 +1,7 @@
+import io
+from django.http import FileResponse
+from openpyxl import Workbook
+
 from rest_framework.viewsets import GenericViewSet
 from rest_framework import mixins, serializers
 from rest_framework.decorators import action
@@ -142,6 +146,35 @@ class ComponentViewSet(
         )
         serializer = self.StatsSerializer(instance=stats)
         return Response(serializer.data)
+
+    @action(methods=['GET'], detail=False, url_path='generate-excel')
+    def generate_excel(self, request, *args, **kwargs):
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Комплектующие"
+
+        ws.append(['ID', 'Наименование', 'Категория', 'Производитель', 'Цена', 'Остаток', 'Описание'])
+
+        for c in self.get_queryset():
+            ws.append([
+                c.id,
+                c.name,
+                c.category.name if c.category else '',
+                c.manufacturer.name if c.manufacturer else '',
+                c.price,
+                c.stock,
+                c.description or '',
+            ])
+
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
+
+        return FileResponse(
+            buffer,
+            as_attachment=True,
+            filename="ComponentsPC.xlsx",
+        )
     
     def get_queryset(self):
         qs = super().get_queryset()

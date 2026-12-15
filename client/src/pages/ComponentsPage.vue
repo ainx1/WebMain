@@ -284,6 +284,11 @@ onBeforeMount(() => {
             <div class="col-auto">
                 <button class="btn btn-outline-secondary" @click="resetFilters">Сбросить</button>
             </div>
+            <div class="col-auto">
+                <a href="/api/components/generate-excel/" class="btn btn-outline-success">
+                    <i class="bi bi-file-earmark-excel"></i> Скачать Excel
+                </a>
+            </div>
         </div>
     </div>
 
