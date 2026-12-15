@@ -3,6 +3,7 @@ from django.urls import path, include
 
 from django.conf import settings
 from django.conf.urls.static import static
+from debug_toolbar.toolbar import debug_toolbar_urls
 
 from rest_framework.routers import DefaultRouter
 from PCShop.api import (
@@ -31,5 +32,6 @@ urlpatterns = [
     path('api/', include(router.urls)),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT) \
-  + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+  + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT) \
+  + debug_toolbar_urls()
 

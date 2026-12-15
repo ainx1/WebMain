@@ -66,7 +66,7 @@ class ComponentViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet,
 ):
-    queryset = Component.objects.all()
+    queryset = Component.objects.select_related('category', 'manufacturer')
     serializer_class = ComponentSerializer
 
     def get_serializer_class(self):
@@ -83,7 +83,7 @@ class OrderViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet,
 ):
-    queryset = Order.objects.all()
+    queryset = Order.objects.select_related('customer')
     serializer_class = OrderSerializer
 
     def get_queryset(self):
@@ -109,7 +109,7 @@ class OrderItemViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet,
 ):
-    queryset = OrderItem.objects.all()
+    queryset = OrderItem.objects.select_related('order', 'order__customer', 'product', 'product__category', 'product__manufacturer')
     serializer_class = OrderItemSerializer
 
     def get_serializer_class(self):
@@ -126,7 +126,7 @@ class PcBuildViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet,
 ):
-    queryset = PcBuild.objects.all()
+    queryset = PcBuild.objects.prefetch_related('product__category', 'product__manufacturer', 'images')
     serializer_class = PcBuildSerializer
 
     def get_serializer_class(self):
