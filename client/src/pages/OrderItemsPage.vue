@@ -7,6 +7,7 @@ const orders = ref([]);
 const components = ref([]);
 
 const loading = ref(false);
+const stats = ref(null);
 
 const itemToAdd = ref({
     order: null,
@@ -21,6 +22,11 @@ async function fetchOrderItems() {
     const r = await axios.get('/api/order-items/');
     orderItems.value = r.data;
     loading.value = false;
+}
+
+async function fetchStats() {
+    const r = await axios.get('/api/order-items/stats/');
+    stats.value = r.data;
 }
 
 async function fetchOrders() {
@@ -42,11 +48,13 @@ async function onItemAdd() {
     });
     itemToAdd.value = { order: null, product: null, quantity: 1, price: null };
     await fetchOrderItems();
+    await fetchStats();
 }
 
 async function onRemoveClick(item) {
     await axios.delete(`/api/order-items/${item.id}/`);
     await fetchOrderItems();
+    await fetchStats();
 }
 
 function onItemEditClick(item) {
@@ -65,10 +73,12 @@ async function onUpdateItem() {
         price: itemToEdit.value.price === '' ? null : itemToEdit.value.price,
     });
     await fetchOrderItems();
+    await fetchStats();
 }
 
 onBeforeMount(() => {
     fetchOrderItems();
+    fetchStats();
     fetchOrders();
     fetchComponents();
 });
@@ -118,6 +128,15 @@ onBeforeMount(() => {
             </div>
         </div>
     </form>
+
+    <div v-if="stats" class="alert alert-light border d-flex flex-wrap gap-4 mb-3">
+        <span><b>Всего позиций:</b> {{ stats.count }}</span>
+        <span v-if="stats.avg_quantity != null"><b>Среднее кол-во:</b> {{ stats.avg_quantity.toFixed(1) }} шт.</span>
+        <span v-if="stats.max_quantity != null"><b>Макс. кол-во:</b> {{ stats.max_quantity }} шт.</span>
+        <span v-if="stats.avg_price != null"><b>Средняя цена:</b> {{ Math.round(stats.avg_price) }} ₽</span>
+        <span v-if="stats.min_price != null"><b>Мин. цена:</b> {{ stats.min_price }} ₽</span>
+        <span v-if="stats.max_price != null"><b>Макс. цена:</b> {{ stats.max_price }} ₽</span>
+    </div>
     
     <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in orderItems" :key="item.id" class="item-row">

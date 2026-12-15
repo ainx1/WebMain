@@ -14,6 +14,12 @@ const componentEditImageUrl = ref();
 
 const selectedImageUrl = ref();
 const loading = ref(false);
+const stats = ref(null);
+
+async function fetchStats() {
+    const r = await axios.get('/api/components/stats/');
+    stats.value = r.data;
+}
 
 const componentToAdd = ref({
     name: '',
@@ -79,11 +85,13 @@ async function onComponentAdd() {
     componentPictureRef.value.value = '';
     componentAddImageUrl.value = null;
     await fetchComponents();
+    await fetchStats();
 }
 
 async function onRemoveClick(component) {
     await axios.delete(`/api/components/${component.id}/`);
     await fetchComponents();
+    await fetchStats();
 }
 
 function onComponentEditClick(component) {
@@ -115,6 +123,7 @@ async function onUpdateComponent() {
         },
     });
     await fetchComponents();
+    await fetchStats();
 }
 
 function onImageClick(imageUrl) {
@@ -125,6 +134,7 @@ onBeforeMount(() => {
     fetchComponents();
     fetchCategories();
     fetchManufacturers();
+    fetchStats();
 });
 </script>
 
@@ -200,6 +210,14 @@ onBeforeMount(() => {
         </div>
     </form>
 
+    <div v-if="stats" class="alert alert-light border d-flex flex-wrap gap-4 mb-3">
+    <span><b>Всего:</b> {{ stats.count }}</span>
+    <span v-if="stats.avg_price != null"><b>Средняя цена:</b> {{ Math.round(stats.avg_price) }} ₽</span>
+    <span v-if="stats.min_price != null"><b>Мин. цена:</b> {{ stats.min_price }} ₽</span>
+    <span v-if="stats.max_price != null"><b>Макс. цена:</b> {{ stats.max_price }} ₽</span>
+    <span v-if="stats.avg_stock != null"><b>Средний остаток:</b> {{ stats.avg_stock.toFixed(1) }} шт.</span>
+    </div>
+
     <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in components" :key="item.id" class="item-row">
         <div>
@@ -210,10 +228,11 @@ onBeforeMount(() => {
         <div>{{ item.manufacturer?.name || '—' }}</div>
         <div>{{ item.price != null ? `${item.price} ₽` : '—' }}</div>
         <div>{{ item.stock != null ? `${item.stock} шт.` : '—' }}</div>
-        <div v-show="item.image">
+        <div class="image-cell">
             <img
+                v-if="item.image"
                 :src="item.image"
-                style="max-height: 60px; cursor: pointer;"
+                style="max-height: 60px; max-width: 80px; object-fit: contain; cursor: pointer;"
                 alt=""
                 @click="onImageClick(item.image)"
                 data-bs-toggle="modal"
@@ -327,8 +346,13 @@ onBeforeMount(() => {
     border: 1px solid #dee2e6;
     border-radius: 8px;
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr auto auto auto auto auto;
+    grid-template-columns: 2fr 1fr 1fr 100px 70px 80px auto auto;
     gap: 12px;
     align-items: center;
+}
+
+.image-cell {
+    display: flex;
+    justify-content: center;
 }
 </style>

@@ -21,6 +21,7 @@ const orderToAdd = ref({
 const orderToEdit = ref({});
 
 const loading = ref(false);
+const stats = ref(null);
 
 async function fetchOrders() {
     loading.value = true;
@@ -31,6 +32,15 @@ async function fetchOrders() {
     const r = await axios.get('/api/orders/', { params });
     orders.value = r.data;
     loading.value = false;
+}
+
+async function fetchStats() {
+    const params = {};
+    if (selectedCustomer.value) {
+        params.customer = selectedCustomer.value;
+    }
+    const r = await axios.get('/api/orders/stats/', { params });
+    stats.value = r.data;
 }
 
 async function fetchUsers() {
@@ -54,11 +64,13 @@ async function onOrderAdd() {
         time: '',
     };
     await fetchOrders();
+    await fetchStats();
 }
 
 async function onRemoveClick(order) {
     await axios.delete(`/api/orders/${order.id}/`);
     await fetchOrders();
+    await fetchStats();
 }
 
 function onOrderEditClick(order) {
@@ -78,6 +90,7 @@ async function onUpdateOrder() {
 
 watch(selectedCustomer, () => {
     fetchOrders();
+    fetchStats();
 });
 
 watch(isSuperuser, (val) => {
@@ -88,6 +101,7 @@ watch(isSuperuser, (val) => {
 
 onBeforeMount(() => {
     fetchOrders();
+    fetchStats();
     if (isSuperuser.value) {
         fetchUsers();
     }
@@ -152,6 +166,13 @@ onBeforeMount(() => {
             </div>
         </div>
     </form>
+
+    <div v-if="stats" class="alert alert-light border d-flex flex-wrap gap-4 mb-3">
+        <span><b>Всего записей:</b> {{ stats.count }}</span>
+        <span v-if="stats.avg != null"><b>Средний ID:</b> {{ stats.avg.toFixed(1) }}</span>
+        <span v-if="stats.min != null"><b>Мин. ID:</b> {{ stats.min }}</span>
+        <span v-if="stats.max != null"><b>Макс. ID:</b> {{ stats.max }}</span>
+    </div>
 
     <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in orders" :key="item.id" class="item-row">

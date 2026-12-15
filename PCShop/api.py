@@ -1,5 +1,5 @@
 from rest_framework.viewsets import GenericViewSet
-from rest_framework import mixins
+from rest_framework import mixins, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
@@ -8,6 +8,8 @@ from django.contrib.auth.models import User
 from django.contrib.auth import logout as django_logout
 from django.contrib.auth import login as django_login
 from django.contrib.auth import authenticate
+
+from django.db.models import Avg, Count, Max, Min
 
 
 
@@ -44,6 +46,22 @@ class CategoryViewSet(
 ):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
+    class StatsSerializer(serializers.Serializer):
+        count = serializers.IntegerField()
+        avg = serializers.FloatField(allow_null=True)
+        max = serializers.IntegerField(allow_null=True)
+        min = serializers.IntegerField(allow_null=True)
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        stats = Category.objects.aggregate(
+            count=Count("*"),
+            avg=Avg("id"),
+            max=Max("id"),
+            min=Min("id"),
+        )
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
 
 
 class ManufacturerViewSet(
@@ -56,7 +74,22 @@ class ManufacturerViewSet(
 ):
     queryset = Manufacturer.objects.all()
     serializer_class = ManufacturerSerializer
+    class StatsSerializer(serializers.Serializer):
+        count = serializers.IntegerField()
+        avg = serializers.FloatField(allow_null=True)
+        max = serializers.IntegerField(allow_null=True)
+        min = serializers.IntegerField(allow_null=True)
 
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        stats = Manufacturer.objects.aggregate(
+            count=Count("*"),
+            avg=Avg("id"),
+            max=Max("id"),
+            min=Min("id"),
+        )
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
 
 class ComponentViewSet(
     mixins.CreateModelMixin,
@@ -74,6 +107,24 @@ class ComponentViewSet(
             return ComponentCreateSerializer
         return super().get_serializer_class()
 
+    class StatsSerializer(serializers.Serializer):
+        count = serializers.IntegerField()
+        avg_price = serializers.FloatField(allow_null=True)
+        max_price = serializers.IntegerField(allow_null=True)
+        min_price = serializers.IntegerField(allow_null=True)
+        avg_stock = serializers.FloatField(allow_null=True)
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        stats = Component.objects.aggregate(
+            count=Count("*"),
+            avg_price=Avg("price"),
+            max_price=Max("price"),
+            min_price=Min("price"),
+            avg_stock=Avg("stock"),
+        )
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
 
 class OrderViewSet(
     mixins.CreateModelMixin,
@@ -100,7 +151,23 @@ class OrderViewSet(
 
         return qs.filter(customer=self.request.user)
 
+    class StatsSerializer(serializers.Serializer):
+        count = serializers.IntegerField()
+        avg = serializers.FloatField(allow_null=True)
+        max = serializers.IntegerField(allow_null=True)
+        min = serializers.IntegerField(allow_null=True)
 
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        stats = self.get_queryset().aggregate(
+            count=Count("*"),
+            avg=Avg("id"),
+            max=Max("id"),
+            min=Min("id"),
+        )
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
+    
 class OrderItemViewSet(
     mixins.CreateModelMixin,
     mixins.UpdateModelMixin,
@@ -116,7 +183,26 @@ class OrderItemViewSet(
         if self.action in ('create', 'update', 'partial_update'):
             return OrderItemCreateSerializer
         return super().get_serializer_class()
+    class StatsSerializer(serializers.Serializer):
+            count = serializers.IntegerField()
+            avg_quantity = serializers.FloatField(allow_null=True)
+            max_quantity = serializers.IntegerField(allow_null=True)
+            avg_price = serializers.FloatField(allow_null=True)
+            max_price = serializers.IntegerField(allow_null=True)
+            min_price = serializers.IntegerField(allow_null=True)
 
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        stats = OrderItem.objects.aggregate(
+            count=Count("*"),
+            avg_quantity=Avg("quantity"),
+            max_quantity=Max("quantity"),
+            avg_price=Avg("price"),
+            max_price=Max("price"),
+            min_price=Min("price"),
+        )
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
 
 class PcBuildViewSet(
     mixins.CreateModelMixin,
@@ -133,7 +219,22 @@ class PcBuildViewSet(
         if self.action in ('create', 'update', 'partial_update'):
             return PcBuildCreateSerializer
         return super().get_serializer_class()
+    class StatsSerializer(serializers.Serializer):
+        count = serializers.IntegerField()
+        avg = serializers.FloatField(allow_null=True)
+        max = serializers.IntegerField(allow_null=True)
+        min = serializers.IntegerField(allow_null=True)
 
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        stats = PcBuild.objects.aggregate(
+            count=Count("*"),
+            avg=Avg("id"),
+            max=Max("id"),
+            min=Min("id"),
+        )
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
 
 class ProfileViewSet(GenericViewSet):
     queryset = User.objects.all()

@@ -13,6 +13,7 @@ const buildEditImageUrl = ref();
 
 const selectedImageUrl = ref();
 const loading = ref(false);
+const stats = ref(null);
 
 const albumBuild = ref(null);
 const albumFilesRef = ref();
@@ -32,6 +33,11 @@ async function fetchPcBuilds() {
     const r = await axios.get('/api/pc-builds/');
     pcBuilds.value = r.data;
     loading.value = false;
+}
+
+async function fetchStats() {
+    const r = await axios.get('/api/pc-builds/stats/');
+    stats.value = r.data;
 }
 
 async function fetchComponents() {
@@ -67,11 +73,13 @@ async function onBuildAdd() {
     buildPictureRef.value.value = '';
     buildAddImageUrl.value = null;
     await fetchPcBuilds();
+    await fetchStats();
 }
 
 async function onRemoveClick(build) {
     await axios.delete(`/api/pc-builds/${build.id}/`);
     await fetchPcBuilds();
+    await fetchStats();
 }
 
 function onBuildEditClick(build) {
@@ -135,6 +143,7 @@ async function onAlbumPhotoDelete(photo) {
 
 onBeforeMount(() => {
     fetchPcBuilds();
+    fetchStats();
     fetchComponents();
 });
 </script>
@@ -182,6 +191,12 @@ onBeforeMount(() => {
         </div>
     </form>
 
+    <div v-if="stats" class="alert alert-light border d-flex flex-wrap gap-4 mb-3">
+        <span><b>Всего записей:</b> {{ stats.count }}</span>
+        <span v-if="stats.avg != null"><b>Средний ID:</b> {{ stats.avg.toFixed(1) }}</span>
+        <span v-if="stats.min != null"><b>Мин. ID:</b> {{ stats.min }}</span>
+        <span v-if="stats.max != null"><b>Макс. ID:</b> {{ stats.max }}</span>
+    </div>
 
     <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in pcBuilds" :key="item.id" class="item-row">

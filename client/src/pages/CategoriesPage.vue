@@ -14,12 +14,18 @@ const categoryEditImageUrl = ref();
 
 const selectedImageUrl = ref();
 const loading = ref(false);
+const stats = ref(null);
 
 async function fetchCategories() {
     loading.value = true;
     const r = await axios.get('/api/categories/');
     categories.value = r.data;
     loading.value = false;
+}
+
+async function fetchStats() {
+    const r = await axios.get('/api/categories/stats/');
+    stats.value = r.data;
 }
 
 function categoryAddPictureChange() {
@@ -47,11 +53,13 @@ async function onCategoryAdd() {
     categoryPictureRef.value.value = '';
     categoryAddImageUrl.value = null;
     await fetchCategories();
+    await fetchStats();
 }
 
 async function onRemoveClick(category) {
     await axios.delete(`/api/categories/${category.id}/`);
     await fetchCategories();
+    await fetchStats();
 }
 
 function onCategoryEditClick(category) {
@@ -82,6 +90,7 @@ function onImageClick(imageUrl) {
 
 onBeforeMount(async () => {
     await fetchCategories();
+    await fetchStats();
 });
 </script>
 
@@ -118,6 +127,13 @@ onBeforeMount(async () => {
             </div>
         </div>
     </form>
+
+    <div v-if="stats" class="alert alert-light border d-flex flex-wrap gap-4 mb-3">
+        <span><b>Всего записей:</b> {{ stats.count }}</span>
+        <span v-if="stats.avg != null"><b>Средний ID:</b> {{ stats.avg.toFixed(1) }}</span>
+        <span v-if="stats.min != null"><b>Мин. ID:</b> {{ stats.min }}</span>
+        <span v-if="stats.max != null"><b>Макс. ID:</b> {{ stats.max }}</span>
+    </div>
 
     <div v-if="loading">Загрузка данных...</div>
     <div v-for="item in categories" :key="item.id" class="item-row">
