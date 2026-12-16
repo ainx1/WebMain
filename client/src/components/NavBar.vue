@@ -5,7 +5,9 @@ import { storeToRefs } from 'pinia';
 const profileStore = useProfileStore();
 const {
     isAuthenticated,
-    userName
+    userName,
+    isSuperuser,
+    canEdit
 } = storeToRefs(profileStore)
 
 async function onLogoutButtonClick() {
@@ -23,11 +25,7 @@ async function onLogoutButtonClick() {
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse w-100 justify-content-between" id="navbarNav">
-      <ul class="navbar-nav align-items-xl-center text-nowrap">
-        <li class="nav-item">
-            <router-link class="nav-link" to="/">Главная</router-link>
-        </li>
-        
+      <ul class="navbar-nav align-items-xl-center text-nowrap">        
         <li class="nav-item">
           <router-link class="nav-link" to="/categories">Категории</router-link>
         </li>
@@ -46,12 +44,14 @@ async function onLogoutButtonClick() {
         <li class="nav-item">
           <router-link class="nav-link" to="/pc-builds">Сборки ПК</router-link>
         </li>
+        <li class="nav-item" v-if="canEdit">
+          <router-link class="nav-link" to="/totp">TOTP</router-link>
+        </li>
         <li class="nav-item">
             <router-link class="nav-link" to="/login">Login</router-link>
         </li>
-
         <li class="nav-item">
-          <a class="nav-link" href="/admin">Admin</a>
+          <a class="nav-link" href="/admin" v-if="isSuperuser">Admin</a>
         </li>
       </ul>
         

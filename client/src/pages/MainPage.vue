@@ -3,8 +3,8 @@
 
 <template>
     <div class="main-page">
-        <h1>Welcome to the Main Page</h1>
-        <p>This is the main content of the application.</p>
+        <h1>Добро пожаловать в магазин ПК комплектующих</h1>
+        <p>Выше вы можете выбрать нужную вкладку</p>
     </div>
 </template>
 <style>

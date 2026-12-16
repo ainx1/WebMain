@@ -2,6 +2,12 @@
 import { ref, watch, onBeforeMount } from 'vue';
 import axios from 'axios';
 
+import { storeToRefs } from 'pinia';
+import useProfileStore from '@/stores/profileStore';
+
+const profileStore = useProfileStore();
+const { canEdit } = storeToRefs(profileStore);
+
 const components = ref([]);
 const categories = ref([]);
 const manufacturers = ref([]);
@@ -178,7 +184,7 @@ onBeforeMount(() => {
 <template>
     <h2 class="mb-3">Комплектующие</h2>
 
-    <form @submit.prevent.stop="onComponentAdd" class="mb-4">
+    <form v-if="canEdit" @submit.prevent.stop="onComponentAdd" class="mb-4">
         <div class="row g-2 mb-2">
             <div class="col-md-4">
                 <div class="form-floating">
@@ -322,6 +328,7 @@ onBeforeMount(() => {
             />
         </div>
         <button
+            v-if="canEdit"
             class="btn btn-success"
             @click="onComponentEditClick(item)"
             data-bs-toggle="modal"
@@ -329,7 +336,7 @@ onBeforeMount(() => {
         >
             <i class="bi bi-pen-fill"></i>
         </button>
-        <button class="btn btn-danger" @click="onRemoveClick(item)">
+        <button v-if="canEdit" class="btn btn-danger" @click="onRemoveClick(item)">
             <i class="bi bi-x"></i>
         </button>
     </div>

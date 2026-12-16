@@ -1,3 +1,8 @@
+import time
+import pyotp
+from rest_framework.permissions import IsAuthenticated
+from PCShop.permissions import TotpRequired
+
 import io
 from django.http import FileResponse
 from openpyxl import Workbook
@@ -18,12 +23,13 @@ from django.db.models import Avg, Count, Max, Min
 
 
 from PCShop.models import (
+    Profile,
     Component,
     Category, 
     Manufacturer, 
     Order, OrderItem,
     PcBuild,
-    PcBuildImage
+    PcBuildImage,
 )
 
 from PCShop.serializers import (
@@ -50,6 +56,7 @@ class CategoryViewSet(
 ):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
+    permission_classes = [TotpRequired]
     class StatsSerializer(serializers.Serializer):
         count = serializers.IntegerField()
         avg = serializers.FloatField(allow_null=True)
@@ -85,6 +92,7 @@ class ManufacturerViewSet(
 ):
     queryset = Manufacturer.objects.all()
     serializer_class = ManufacturerSerializer
+    permission_classes = [TotpRequired]
     class StatsSerializer(serializers.Serializer):
         count = serializers.IntegerField()
         avg = serializers.FloatField(allow_null=True)
@@ -122,6 +130,7 @@ class ComponentViewSet(
 ):
     queryset = Component.objects.select_related('category', 'manufacturer')
     serializer_class = ComponentSerializer
+    permission_classes = [TotpRequired]
 
     def get_serializer_class(self):
         if self.action in ('create', 'update', 'partial_update'):
@@ -215,6 +224,7 @@ class OrderViewSet(
 ):
     queryset = Order.objects.select_related('customer')
     serializer_class = OrderSerializer
+    permission_classes = [TotpRequired]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -222,7 +232,7 @@ class OrderViewSet(
         if not self.request.user.is_authenticated:
             return qs.none()
 
-        if self.request.user.is_superuser:
+        if self.request.user.is_superuser or self.request.user.profile.role == Profile.Role.manager:
             customer_id = self.request.query_params.get('customer')
             if customer_id:
                 qs = qs.filter(customer_id=customer_id)
@@ -278,6 +288,7 @@ class OrderItemViewSet(
 ):
     queryset = OrderItem.objects.select_related('order', 'order__customer', 'product', 'product__category', 'product__manufacturer')
     serializer_class = OrderItemSerializer
+    permission_classes = [TotpRequired]
 
     def get_serializer_class(self):
         if self.action in ('create', 'update', 'partial_update'):
@@ -306,6 +317,13 @@ class OrderItemViewSet(
     
     def get_queryset(self):
         qs = super().get_queryset()
+
+        if not self.request.user.is_authenticated:
+            return qs.none()
+
+        if not (self.request.user.is_superuser or self.request.user.profile.role == Profile.Role.manager):
+            qs = qs.filter(order__customer=self.request.user)
+
         order = self.request.query_params.get('order')
         product = self.request.query_params.get('product')
         quantity_min = self.request.query_params.get('quantity_min')
@@ -337,6 +355,7 @@ class PcBuildViewSet(
 ):
     queryset = PcBuild.objects.prefetch_related('product__category', 'product__manufacturer', 'images')
     serializer_class = PcBuildSerializer
+    permission_classes = [TotpRequired]
 
     def get_serializer_class(self):
         if self.action in ('create', 'update', 'partial_update'):
@@ -386,8 +405,11 @@ class ProfileViewSet(GenericViewSet):
                 'role': self.request.user.profile.role,
                 'phone': self.request.user.profile.phone,
                 'address': self.request.user.profile.address,
+                'totp_activated': bool(
+                    request.session.get('totp_activated', False)
+                    and time.time() <= request.session.get('totp_timeout', 0)
+                ),
             })
-
         return Response(data=data)
 
     @action(detail=False, url_path='users', methods=['GET'])
@@ -420,7 +442,39 @@ class ProfileViewSet(GenericViewSet):
         return Response({
             'success': success
         }, status=status_code)
+    
+    @action(detail=False, url_path='refresh-totp', methods=['POST'], permission_classes=[IsAuthenticated])
+    def refresh_totp(self, request, *args, **kwargs):
+        random_str = pyotp.random_base32()
+        self.request.user.profile.totp_key = random_str
+        self.request.user.profile.save()
 
+        k = pyotp.totp.TOTP(random_str)
+        url = k.provisioning_uri(name=self.request.user.username, issuer_name="PCShop")
+        return Response({"url": url})
+
+    @action(detail=False, url_path='validate-totp', methods=['POST'], permission_classes=[IsAuthenticated])
+    def validate_totp(self, request, *args, **kwargs):
+        class InnerSerializer(serializers.Serializer):
+            key = serializers.CharField()
+
+        serializer = InnerSerializer(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+
+        totp_key = self.request.user.profile.totp_key
+        if not totp_key:
+            return Response({'status': 'restricted'})
+
+        k = pyotp.totp.TOTP(totp_key)
+        if k.verify(serializer.validated_data['key']):
+            request.session['totp_activated'] = True
+            request.session['totp_timeout'] = time.time() + 60  # время жизни 60 секунд
+            return Response({'status': 'ok'})
+
+        request.session['totp_activated'] = False
+        request.session['totp_timeout'] = 0
+        return Response({'status': 'restricted'})
+    
 class PcBuildImageViewSet(
     mixins.CreateModelMixin,
     mixins.RetrieveModelMixin,
@@ -430,3 +484,4 @@ class PcBuildImageViewSet(
 ):
     queryset = PcBuildImage.objects.all()
     serializer_class = PcBuildImageSerializer
+    permission_classes = [TotpRequired]

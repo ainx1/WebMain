@@ -1,6 +1,11 @@
 <script setup>
 import { ref, watch, onBeforeMount } from 'vue';
 import axios from 'axios';
+import { storeToRefs } from 'pinia';
+import useProfileStore from '@/stores/profileStore';
+
+const profileStore = useProfileStore();
+const { canEdit } = storeToRefs(profileStore);
 
 const pcBuilds = ref([]);
 const components = ref([]);
@@ -171,7 +176,7 @@ onBeforeMount(() => {
 <template>
     <h2 class="mb-3">Шаблоны сборок ПК</h2>
 
-    <form @submit.prevent.stop="onBuildAdd" class="mb-4">
+    <form v-if="canEdit" @submit.prevent.stop="onBuildAdd" class="mb-4">
         <div class="row g-2 align-items-start">
             <div class="col-md-5">
                 <div class="form-floating">
@@ -261,6 +266,7 @@ onBeforeMount(() => {
             <i class="bi bi-images"></i> {{ item.images.length }}
         </button>
         <button
+            v-if="canEdit"
             class="btn btn-success"
             @click="onBuildEditClick(item)"
             data-bs-toggle="modal"
@@ -268,7 +274,7 @@ onBeforeMount(() => {
         >
             <i class="bi bi-pen-fill"></i>
         </button>
-        <button class="btn btn-danger" @click="onRemoveClick(item)">
+        <button v-if="canEdit" class="btn btn-danger" @click="onRemoveClick(item)">
             <i class="bi bi-x"></i>
         </button>
     </div>
@@ -352,6 +358,7 @@ onBeforeMount(() => {
                         <div v-for="photo in albumBuild.images" :key="photo.id" class="position-relative">
                             <img :src="photo.image" style="height: 150px;" class="rounded" alt="" />
                             <button
+                                v-if="canEdit"
                                 class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1"
                                 @click="onAlbumPhotoDelete(photo)"
                             >
@@ -361,7 +368,7 @@ onBeforeMount(() => {
                     </div>
                     <div v-else class="text-muted mb-3">Фотографий пока нет</div>
 
-                    <form @submit.prevent.stop="onAlbumPhotosAdd" class="d-flex gap-2">
+                    <form v-if="canEdit" @submit.prevent.stop="onAlbumPhotosAdd" class="d-flex gap-2">
                         <input
                             class="form-control"
                             type="file"

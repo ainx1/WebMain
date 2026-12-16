@@ -2,6 +2,12 @@
 import { ref, watch, onBeforeMount } from 'vue';
 import axios from 'axios';
 
+import { storeToRefs } from 'pinia';
+import useProfileStore from '@/stores/profileStore';
+
+const profileStore = useProfileStore();
+const { canEdit } = storeToRefs(profileStore);
+
 const categories = ref([]);
 const categoryToAdd = ref({ name: '' });
 const categoryToEdit = ref({});
@@ -115,7 +121,7 @@ onBeforeMount(async () => {
 <template>
     <h2 class="mb-3">Категории</h2>
 
-    <form @submit.prevent.stop="onCategoryAdd" class="mb-4">
+    <form v-if="canEdit" @submit.prevent.stop="onCategoryAdd" class="mb-4">
         <div class="row g-2 align-items-center">
             <div class="col">
                 <div class="form-floating">
@@ -176,6 +182,7 @@ onBeforeMount(async () => {
             />
         </div>
         <button
+            v-if="canEdit"
             class="btn btn-success"
             @click="onCategoryEditClick(item)"
             data-bs-toggle="modal"
@@ -183,7 +190,7 @@ onBeforeMount(async () => {
         >
             <i class="bi bi-pen-fill"></i>
         </button>
-        <button class="btn btn-danger" @click="onRemoveClick(item)">
+        <button v-if="canEdit" class="btn btn-danger" @click="onRemoveClick(item)">
             <i class="bi bi-x"></i>
         </button>
     </div>

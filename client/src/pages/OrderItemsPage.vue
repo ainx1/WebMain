@@ -1,6 +1,11 @@
 <script setup>
 import { ref, watch, onBeforeMount } from 'vue';
 import axios from 'axios';
+import { storeToRefs } from 'pinia';
+import useProfileStore from '@/stores/profileStore';
+
+const profileStore = useProfileStore();
+const { canEdit } = storeToRefs(profileStore);
 
 const orderItems = ref([]);
 const orders = ref([]);
@@ -120,7 +125,7 @@ onBeforeMount(() => {
 <template>
     <h2 class="mb-3">Товары в заказах</h2>
 
-    <form @submit.prevent.stop="onItemAdd" class="mb-4">
+    <form v-if="canEdit" @submit.prevent.stop="onItemAdd" class="mb-4">
         <div class="row g-2 align-items-center">
             <div class="col-md-3">
                 <div class="form-floating">
@@ -216,6 +221,7 @@ onBeforeMount(() => {
         <div>{{ item.quantity != null ? `${item.quantity} шт.` : '—' }}</div>
         <div>{{ item.price != null ? `${item.price} ₽` : '—' }}</div>
         <button
+            v-if="canEdit"
             class="btn btn-success"
             @click="onItemEditClick(item)"
             data-bs-toggle="modal"
@@ -223,7 +229,7 @@ onBeforeMount(() => {
         >
             <i class="bi bi-pen-fill"></i>
         </button>
-        <button class="btn btn-danger" @click="onRemoveClick(item)">
+        <button v-if="canEdit" class="btn btn-danger" @click="onRemoveClick(item)">
             <i class="bi bi-x"></i>
         </button>
     </div>

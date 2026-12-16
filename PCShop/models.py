@@ -13,6 +13,7 @@ class Profile(models.Model):
     role = models.SmallIntegerField("Роль пользователя", choices=Role, default=Role.undefined)
     phone = models.TextField("Номер телефона", null=True, blank=True)
     address = models.TextField("Адрес доставки", null=True, blank=True)
+    totp_key = models.TextField("TOTP ключ", null=True, blank=True)
 
     def __str__(self):
         return self.user.username if self.user else f"Profile {self.id}"

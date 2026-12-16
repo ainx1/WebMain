@@ -7,6 +7,7 @@ import ComponentsPage from '@/pages/ComponentsPage.vue'
 import OrdersPage from '@/pages/OrdersPage.vue'
 import OrderItemsPage from '@/pages/OrderItemsPage.vue'
 import PcBuildsPage from '@/pages/PcBuildsPage.vue'
+import TOTPPage from '@/pages/TOTPPage.vue'
 
 import { createRouter, createWebHistory } from 'vue-router'
 
@@ -45,7 +46,11 @@ const router = createRouter({
     {
       path: '/pc-builds',
       component: PcBuildsPage,
-    }
+    },
+    {
+      path: '/totp',
+      component: TOTPPage,
+    },
   ],
 })
 

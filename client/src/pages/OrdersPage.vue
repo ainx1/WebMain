@@ -5,7 +5,7 @@ import { storeToRefs } from 'pinia';
 import useProfileStore from '@/stores/profileStore';
 
 const profileStore = useProfileStore();
-const { isSuperuser } = storeToRefs(profileStore);
+const { isSuperuser, canEdit } = storeToRefs(profileStore);
 
 const orders = ref([]);
 const users = ref([]);
@@ -134,7 +134,7 @@ onBeforeMount(() => {
 <template>
     <h2 class="mb-3">Заказы</h2>
 
-    <form @submit.prevent.stop="onOrderAdd" class="mb-4">
+    <form v-if="canEdit" @submit.prevent.stop="onOrderAdd" class="mb-4">
         <div class="row g-2 align-items-center">
             <div class="col-md-3">
                 <div class="form-floating">
@@ -229,6 +229,7 @@ onBeforeMount(() => {
         <div>{{ item.status || '—' }}</div>
         <div>{{ item.date || '—' }} {{ item.time }}</div>
         <button
+            v-if="canEdit"
             class="btn btn-success"
             @click="onOrderEditClick(item)"
             data-bs-toggle="modal"
@@ -236,7 +237,7 @@ onBeforeMount(() => {
         >
             <i class="bi bi-pen-fill"></i>
         </button>
-        <button class="btn btn-danger" @click="onRemoveClick(item)">
+        <button v-if="canEdit" class="btn btn-danger" @click="onRemoveClick(item)">
             <i class="bi bi-x"></i>
         </button>
     </div>
