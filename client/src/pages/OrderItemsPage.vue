@@ -1,11 +1,11 @@
 <script setup>
-import { ref, watch, onBeforeMount } from 'vue';
+import { ref, watch, onBeforeMount, computed } from 'vue';
 import axios from 'axios';
 import { storeToRefs } from 'pinia';
 import useProfileStore from '@/stores/profileStore';
 
 const profileStore = useProfileStore();
-const { canEdit } = storeToRefs(profileStore);
+const { canEdit, isAuthenticated } = storeToRefs(profileStore);
 
 const orderItems = ref([]);
 const orders = ref([]);
@@ -18,9 +18,16 @@ const itemToAdd = ref({
     order: null,
     product: null,
     quantity: 1,
-    price: null,
 });
 const itemToEdit = ref({});
+
+const selectedProduct = computed(() => {
+    return components.value.find((c) => c.id === itemToAdd.value.product);
+});
+
+const newOrders = computed(() => {
+    return orders.value.filter((o) => o.status === 'Новый');
+});
 
 const filters = ref({
     order: '',
@@ -76,18 +83,19 @@ async function onItemAdd() {
     await axios.post('/api/order-items/', {
         order: itemToAdd.value.order,
         product: itemToAdd.value.product,
-        quantity: itemToAdd.value.quantity === '' ? null : itemToAdd.value.quantity,
-        price: itemToAdd.value.price === '' ? null : itemToAdd.value.price,
+        quantity: itemToAdd.value.quantity,
     });
-    itemToAdd.value = { order: null, product: null, quantity: 1, price: null };
+    itemToAdd.value = { order: null, product: null, quantity: 1 };
     await fetchOrderItems();
     await fetchStats();
+    await fetchComponents();
 }
 
 async function onRemoveClick(item) {
     await axios.delete(`/api/order-items/${item.id}/`);
     await fetchOrderItems();
     await fetchStats();
+    await fetchComponents();
 }
 
 function onItemEditClick(item) {
@@ -103,10 +111,10 @@ async function onUpdateItem() {
         order: itemToEdit.value.order,
         product: itemToEdit.value.product,
         quantity: itemToEdit.value.quantity === '' ? null : itemToEdit.value.quantity,
-        price: itemToEdit.value.price === '' ? null : itemToEdit.value.price,
     });
     await fetchOrderItems();
     await fetchStats();
+    await fetchComponents();
 }
 
 watch(filters, () => {
@@ -125,13 +133,13 @@ onBeforeMount(() => {
 <template>
     <h2 class="mb-3">Товары в заказах</h2>
 
-    <form v-if="canEdit" @submit.prevent.stop="onItemAdd" class="mb-4">
+    <form v-if="isAuthenticated" @submit.prevent.stop="onItemAdd" class="mb-4">
         <div class="row g-2 align-items-center">
             <div class="col-md-3">
                 <div class="form-floating">
                     <select class="form-select" v-model="itemToAdd.order">
                         <option :value="null">— Не выбрано —</option>
-                        <option v-for="o in orders" :key="o.id" :value="o.id">
+                        <option v-for="o in newOrders" :key="o.id" :value="o.id">
                             Заказ №{{ o.id }} — {{ o.customer_name }}
                         </option>
                     </select>
@@ -140,29 +148,46 @@ onBeforeMount(() => {
             </div>
             <div class="col-md-4">
                 <div class="form-floating">
-                    <select class="form-select" v-model="itemToAdd.product">
+                    <select class="form-select" v-model="itemToAdd.product" required>
                         <option :value="null">— Не выбрано —</option>
                         <option v-for="c in components" :key="c.id" :value="c.id">
-                            {{ c.name }}
+                            {{ c.name }} — {{ c.price }} ₽ (ост: {{ c.stock }} шт.)
                         </option>
                     </select>
                     <label>Комплектующее</label>
                 </div>
             </div>
             <div class="col-md-2">
-                <div class="form-floating">
-                    <input type="number" class="form-control" min="0" v-model="itemToAdd.quantity" placeholder="Кол-во" required />
-                    <label>Кол-во</label>
-                </div>
-            </div>
-            <div class="col-md-2">
-                <div class="form-floating">
-                    <input type="number" class="form-control" min="0" v-model="itemToAdd.price" placeholder="Цена" />
-                    <label>Цена</label>
+                <div class="input-group input-group-lg">
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        @click="itemToAdd.quantity--"
+                        :disabled="itemToAdd.quantity <= 1"
+                    >-</button>
+                    <input
+                        type="number"
+                        class="form-control text-center"
+                        min="1"
+                        :max="selectedProduct?.stock"
+                        v-model="itemToAdd.quantity"
+                        required
+                    />
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        @click="itemToAdd.quantity++"
+                        :disabled="!selectedProduct || itemToAdd.quantity >= selectedProduct.stock"
+                    >+</button>
                 </div>
             </div>
             <div class="col-auto">
-                <button class="btn btn-primary btn-lg">Добавить</button>
+                <button
+                    class="btn btn-primary btn-lg"
+                    :disabled="!itemToAdd.order || !selectedProduct || selectedProduct.stock <= 0 || itemToAdd.quantity > selectedProduct.stock"
+                >
+                    Добавить
+                </button>
             </div>
         </div>
     </form>
@@ -263,14 +288,8 @@ onBeforeMount(() => {
                     <div class="row g-2">
                         <div class="col">
                             <div class="form-floating">
-                                <input type="number" class="form-control" min="0" v-model="itemToEdit.quantity" placeholder="Кол-во" />
+                                <input type="number" class="form-control" min="1" v-model="itemToEdit.quantity" placeholder="Кол-во" />
                                 <label>Кол-во</label>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-floating">
-                                <input type="number" class="form-control" min="0" v-model="itemToEdit.price" placeholder="Цена" />
-                                <label>Цена</label>
                             </div>
                         </div>
                     </div>

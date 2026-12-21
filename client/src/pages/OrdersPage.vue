@@ -5,15 +5,17 @@ import { storeToRefs } from 'pinia';
 import useProfileStore from '@/stores/profileStore';
 
 const profileStore = useProfileStore();
-const { isSuperuser, canEdit } = storeToRefs(profileStore);
+const { isSuperuser, canEdit, isAuthenticated } = storeToRefs(profileStore);
 
 const orders = ref([]);
 const users = ref([]);
 
+const statuses = ['Новый', 'В обработке', 'Оплачен', 'Доставлен', 'Отменён'];
+
 const orderToAdd = ref({
     customer_name: '',
     customer_phone: '',
-    status: '',
+    status: 'Новый',
     date: '',
     time: '',
 });
@@ -81,7 +83,7 @@ async function onOrderAdd() {
     orderToAdd.value = {
         customer_name: '',
         customer_phone: '',
-        status: '',
+        status: 'Новый',
         date: '',
         time: '',
     };
@@ -134,7 +136,7 @@ onBeforeMount(() => {
 <template>
     <h2 class="mb-3">Заказы</h2>
 
-    <form v-if="canEdit" @submit.prevent.stop="onOrderAdd" class="mb-4">
+    <form v-if="isAuthenticated" @submit.prevent.stop="onOrderAdd" class="mb-4">
         <div class="row g-2 align-items-center">
             <div class="col-md-3">
                 <div class="form-floating">
@@ -154,9 +156,11 @@ onBeforeMount(() => {
                     <label>Телефон</label>
                 </div>
             </div>
-            <div class="col-md-2">
+            <div v-if="canEdit" class="col-md-2">
                 <div class="form-floating">
-                    <input type="text" class="form-control" v-model="orderToAdd.status" placeholder="Статус" />
+                    <select class="form-select" v-model="orderToAdd.status">
+                        <option v-for="s in statuses" :key="s" :value="s">{{ s }}</option>
+                    </select>
                     <label>Статус</label>
                 </div>
             </div>
@@ -196,7 +200,10 @@ onBeforeMount(() => {
                 <input type="text" class="form-control" v-model="filters.customer_phone" placeholder="Телефон..." />
             </div>
             <div class="col-md-2">
-                <input type="text" class="form-control" v-model="filters.status" placeholder="Статус..." />
+                <select class="form-select" v-model="filters.status">
+                    <option value="">Все статусы</option>
+                    <option v-for="s in statuses" :key="s" :value="s">{{ s }}</option>
+                </select>
             </div>
             <div class="col-md-2">
                 <input type="date" class="form-control" v-model="filters.date" />
@@ -228,6 +235,7 @@ onBeforeMount(() => {
         <div>{{ item.customer_phone || '—' }}</div>
         <div>{{ item.status || '—' }}</div>
         <div>{{ item.date || '—' }} {{ item.time }}</div>
+        <div><b>{{ item.total_price }} ₽</b></div>
         <button
             v-if="canEdit"
             class="btn btn-success"
@@ -259,7 +267,9 @@ onBeforeMount(() => {
                         <label>Телефон</label>
                     </div>
                     <div class="form-floating">
-                        <input type="text" class="form-control" v-model="orderToEdit.status" placeholder="Статус" />
+                        <select class="form-select" v-model="orderToEdit.status">
+                            <option v-for="s in statuses" :key="s" :value="s">{{ s }}</option>
+                        </select>
                         <label>Статус</label>
                     </div>
                     <div class="row g-2">
@@ -300,7 +310,7 @@ onBeforeMount(() => {
     border: 1px solid #dee2e6;
     border-radius: 8px;
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr auto auto;
+    grid-template-columns: 2fr 1fr 1fr 1fr 110px auto auto;
     gap: 12px;
     align-items: center;
 }

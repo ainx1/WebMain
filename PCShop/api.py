@@ -1,7 +1,7 @@
 import time
 import pyotp
 from rest_framework.permissions import IsAuthenticated
-from PCShop.permissions import TotpRequired
+from PCShop.permissions import TotpRequired, OrderTotpPermission
 
 import io
 from django.http import FileResponse
@@ -222,9 +222,9 @@ class OrderViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet,
 ):
-    queryset = Order.objects.select_related('customer')
+    queryset = Order.objects.select_related('customer').prefetch_related('orderitem_set').order_by('-id')
     serializer_class = OrderSerializer
-    permission_classes = [TotpRequired]
+    permission_classes = [OrderTotpPermission]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -286,14 +286,22 @@ class OrderItemViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet,
 ):
-    queryset = OrderItem.objects.select_related('order', 'order__customer', 'product', 'product__category', 'product__manufacturer')
+    queryset = OrderItem.objects.select_related(
+        'order', 'order__customer', 'product', 'product__category', 'product__manufacturer'
+    ).prefetch_related('order__orderitem_set').order_by('-id')
     serializer_class = OrderItemSerializer
-    permission_classes = [TotpRequired]
+    permission_classes = [OrderTotpPermission]
 
     def get_serializer_class(self):
         if self.action in ('create', 'update', 'partial_update'):
             return OrderItemCreateSerializer
         return super().get_serializer_class()
+    
+    def perform_destroy(self, instance):
+        if instance.product and instance.product.stock is not None and instance.quantity:
+            instance.product.stock += instance.quantity
+            instance.product.save()
+        super().perform_destroy(instance)
     class StatsSerializer(serializers.Serializer):
             count = serializers.IntegerField()
             avg_quantity = serializers.FloatField(allow_null=True)

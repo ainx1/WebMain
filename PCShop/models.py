@@ -68,10 +68,17 @@ class Component(models.Model):
 
 # 4) заказ (бизнес-процесс покупки)
 class Order(models.Model):
+    class Status(models.TextChoices):
+        new = "Новый", "Новый"
+        processing = "В обработке", "В обработке"
+        paid = "Оплачен", "Оплачен"
+        delivered = "Доставлен", "Доставлен"
+        cancelled = "Отменён", "Отменён"
+
     customer_name = models.TextField("ФИО покупателя")
     customer_phone = models.TextField("Номер телефона", null=True, blank=True)
     customer = models.ForeignKey("auth.User", on_delete=models.CASCADE, null=True, blank=True, verbose_name="Покупатель")
-    status = models.TextField("Статус заказа", null=True, blank=True)
+    status = models.TextField("Статус заказа", choices=Status, default=Status.new, null=True, blank=True)
     date = models.DateField("Дата заказа", null=True, blank=True)
     time = models.TimeField("Время заказа", null=True, blank=True)
 

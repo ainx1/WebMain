@@ -30,3 +30,13 @@ class TotpRequired(BasePermission):
             return False
 
         return True
+
+class OrderTotpPermission(TotpRequired):
+    def has_permission(self, request, view):
+        if request.method == 'POST':
+            if request.user and request.user.is_authenticated:
+                return True
+            self.message = "Необходимо авторизоваться"
+            return False
+
+        return super().has_permission(request, view)
