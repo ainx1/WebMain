@@ -476,7 +476,7 @@ class ProfileViewSet(GenericViewSet):
         k = pyotp.totp.TOTP(totp_key)
         if k.verify(serializer.validated_data['key']):
             request.session['totp_activated'] = True
-            request.session['totp_timeout'] = time.time() + 60  # время жизни 60 секунд
+            request.session['totp_timeout'] = time.time() + 3600  # время жизни 20 минут
             return Response({'status': 'ok'})
 
         request.session['totp_activated'] = False

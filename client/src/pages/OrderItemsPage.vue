@@ -279,9 +279,9 @@ onBeforeMount(() => {
                     <div class="form-floating">
                         <select class="form-select" v-model="itemToEdit.product">
                             <option :value="null">— Не выбрано —</option>
-                            <option v-for="c in components" :key="c.id" :value="c.id">
-                                {{ c.name }}
-                            </option>
+                                <option v-for="c in components" :key="c.id" :value="c.id">
+                                    {{ c.name }} — {{ c.price }} ₽ (ост: {{ c.stock }} шт.)
+                                </option>
                         </select>
                         <label>Комплектующее</label>
                     </div>
