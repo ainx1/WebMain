@@ -361,7 +361,7 @@ class PcBuildViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet,
 ):
-    queryset = PcBuild.objects.prefetch_related('product__category', 'product__manufacturer', 'images')
+    queryset = PcBuild.objects.prefetch_related('product__category', 'product__manufacturer', 'images').order_by('-id')
     serializer_class = PcBuildSerializer
     permission_classes = [TotpRequired]
 
